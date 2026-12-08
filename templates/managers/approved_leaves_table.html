@@ -1,183 +1,114 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    {% load static %}
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Approved Leaves</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/gh/alpinejs/alpine@v2.x.x/dist/alpine.min.js" defer></script>
-    <style>
-      [x-cloak] { display: none !important; }
-    </style>
-</head>
-<body class="bg-gray-100 text-gray-800 font-sans" x-data="{ open: false, sidebarOpen: false }" x-cloak>
+{% extends "base/base.html" %}
+{% load static %}
 
-<nav class="bg-[#1F2937] text-white px-4 md:px-10 py-3 shadow">
-  <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
-    <a href="{% url 'managers:founder_dashboard' %}" class="flex items-center flex-shrink-0">
-      <img src="{% static 'images/White Transparent Mavendoer.png' %}" alt="Logo" class="h-[30px] md:h-[36px] w-auto object-contain">
-    </a>
+{% block container %}
+<div class="min-h-screen bg-slate-50">
+  {% include 'includes/portal-nav.html' %}
 
-    <div class="hidden md:flex items-center space-x-3">
-      <a href="{% url 'managers:founder_dashboard' %}" class="text-sm hover:underline">Dashboard</a>
-      <a href="{% url 'managers:approved_leaves_table' %}"
-         class="inline-flex items-center gap-2 bg-white text-gray-900 text-sm font-medium px-3 py-1.5 rounded-md">
-        <i class="fa fa-table"></i> View
-      </a>
-      <a href="{% url 'managers:download_approved_leaves_excel' %}{% if download_query %}?{{ download_query }}{% endif %}"
-         class="inline-flex items-center gap-2 border border-white/40 text-white text-sm font-medium px-3 py-1.5 rounded-md hover:bg-white/10">
-        <i class="fa fa-download"></i> Download
-      </a>
-      <div class="relative">
-        <button @click="open = !open" class="flex items-center">
-          {% if profile.image %}
-          <img src="{{ profile.image.url }}" class="w-8 h-8 rounded-full object-cover">
-          {% else %}
-          <img src="{% static 'images/default-avatar.png' %}" class="w-8 h-8 rounded-full object-cover">
-          {% endif %}
-        </button>
-        <div x-show="open" x-cloak @click.away="open=false" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 text-gray-800 z-50">
-          <a href="{% url 'managers:approved_leaves_table' %}" class="block px-4 py-2 text-sm hover:bg-gray-100">View Excel Table</a>
-          <a href="{% url 'managers:download_approved_leaves_excel' %}{% if download_query %}?{{ download_query }}{% endif %}" class="block px-4 py-2 text-sm hover:bg-gray-100">Download Excel</a>
-          <a href="{% url 'managers:logout' %}" class="block px-4 py-2 text-sm hover:bg-gray-100">Sign Out</a>
-        </div>
-      </div>
-    </div>
-
-    <button class="md:hidden text-2xl" @click="sidebarOpen = true">
-      <i class="fa fa-bars"></i>
-    </button>
-  </div>
-</nav>
-
-<div x-show="sidebarOpen" x-cloak x-transition.opacity @click="sidebarOpen=false" class="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"></div>
-<aside x-show="sidebarOpen" x-cloak
-       class="fixed top-0 right-0 w-64 h-full bg-[#1F2937] text-white p-5 z-50 md:hidden overflow-y-auto">
-  <button class="absolute top-4 right-4" @click="sidebarOpen=false"><i class="fa fa-times text-2xl"></i></button>
-  <h3 class="text-lg font-semibold mt-8 mb-6">Menu</h3>
-  <nav class="flex flex-col space-y-4 text-base">
-    <a href="{% url 'managers:founder_dashboard' %}">Dashboard</a>
-    <a href="{% url 'managers:approved_leaves_table' %}">View Excel Table</a>
-    <a href="{% url 'managers:download_approved_leaves_excel' %}{% if download_query %}?{{ download_query }}{% endif %}">Download Excel</a>
-    <a href="{% url 'managers:logout' %}" class="text-red-300">Sign Out</a>
-  </nav>
-</aside>
-
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
     <div>
-      <h1 class="text-xl font-semibold text-gray-900">Approved Leaves</h1>
-      <p class="text-sm text-gray-500">Same records as the Excel sheet. Filter by date or download to export.</p>
+      <a href="{% url 'managers:founder_dashboard' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition">
+        <i class="fas fa-arrow-left text-xs"></i> Back to Dashboard
+      </a>
     </div>
-    <a href="{% url 'managers:download_approved_leaves_excel' %}{% if download_query %}?{{ download_query }}{% endif %}"
-       class="inline-flex items-center justify-center gap-2 bg-[#1F2937] text-white text-sm font-medium px-4 py-2 rounded-md hover:bg-gray-800 transition shadow-sm">
-      <i class="fa fa-download"></i> Download Excel
-    </a>
-  </div>
 
-  <!-- Filter Date Section -->
-  <div class="bg-white rounded-lg shadow p-4 mb-6">
-    <form method="GET" action="{% url 'managers:approved_leaves_table' %}" class="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
-      <div class="flex-1 min-w-[180px]">
-        <label for="filterDate" class="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-          <i class="fa fa-calendar mr-1 text-gray-500"></i>Filter Date
-        </label>
-        <input 
-          type="date" 
-          id="filterDate" 
-          name="date" 
-          value="{{ filter_date|default:'' }}"
-          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-[#1F2937] focus:border-transparent outline-none shadow-sm"
-          placeholder="Filter date">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Approved Leaves Table</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Same records as the Excel sheet. Filter by date or download to export.</p>
       </div>
+      <a href="{% url 'managers:download_approved_leaves_excel' %}{% if download_query %}?{{ download_query }}{% endif %}"
+         class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
+        <i class="fas fa-download"></i> Download Excel
+      </a>
+    </div>
 
-      <div class="flex-1 min-w-[180px]">
-        <label for="toDate" class="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-          <i class="fa fa-calendar-alt mr-1 text-gray-500"></i>To Date <span class="text-gray-400 font-normal lowercase">(optional range)</span>
-        </label>
-        <input 
-          type="date" 
-          id="toDate" 
-          name="to_date" 
-          value="{{ to_date|default:'' }}"
-          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-[#1F2937] focus:border-transparent outline-none shadow-sm"
-          placeholder="To date">
-      </div>
+    <!-- Filter Form -->
+    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-4 sm:p-5">
+      <form method="GET" action="{% url 'managers:approved_leaves_table' %}" class="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
+        <div class="flex-1">
+          <label for="filterDate" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+            <i class="fas fa-calendar mr-1 text-indigo-500"></i>Filter Date
+          </label>
+          <input type="date" id="filterDate" name="date" value="{{ filter_date|default:'' }}"
+                 class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+        </div>
 
-      <div class="flex items-center gap-2 pt-1 sm:pt-0">
-        <button 
-          type="submit" 
-          class="inline-flex items-center justify-center gap-2 bg-[#1F2937] hover:bg-gray-800 text-white px-5 py-2 rounded-md text-sm font-medium transition shadow-sm">
-          <i class="fa fa-filter text-xs"></i> Filter
-        </button>
+        <div class="flex-1">
+          <label for="toDate" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+            <i class="fas fa-calendar-alt mr-1 text-indigo-500"></i>To Date <span class="text-slate-400 font-normal lowercase">(optional range)</span>
+          </label>
+          <input type="date" id="toDate" name="to_date" value="{{ to_date|default:'' }}"
+                 class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+        </div>
 
-        {% if filter_date or to_date %}
-        <a 
-          href="{% url 'managers:approved_leaves_table' %}" 
-          class="inline-flex items-center justify-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm font-medium transition border border-gray-300">
-          <i class="fa fa-times text-xs"></i> Clear
+        <div class="flex items-center gap-2">
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm">
+            <i class="fas fa-filter text-xs"></i> Filter
+          </button>
+          {% if filter_date or to_date %}
+          <a href="{% url 'managers:approved_leaves_table' %}"
+             class="inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-semibold transition border border-slate-300">
+            Clear
+          </a>
+          {% endif %}
+        </div>
+      </form>
+
+      {% if filter_date or to_date %}
+      <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+            Filtered: {{ filter_date }}{% if to_date %} to {{ to_date }}{% endif %}
+          </span>
+          <span>Showing <strong>{{ rows|length }}</strong> record{{ rows|length|pluralize }}</span>
+        </div>
+        {% if rows %}
+        <a href="{% url 'managers:download_approved_leaves_excel' %}{% if download_query %}?{{ download_query }}{% endif %}"
+           class="text-indigo-600 hover:underline font-semibold inline-flex items-center gap-1">
+          <i class="fas fa-download text-[11px]"></i> Download filtered Excel
         </a>
         {% endif %}
       </div>
-    </form>
-
-    {% if filter_date or to_date %}
-    <div class="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-600 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-800 border border-blue-200">
-          Filtered: {{ filter_date }}{% if to_date %} to {{ to_date }}{% endif %}
-        </span>
-        <span>Showing <strong>{{ rows|length }}</strong> record{{ rows|length|pluralize }}</span>
-      </div>
-      {% if rows %}
-      <a href="{% url 'managers:download_approved_leaves_excel' %}{% if download_query %}?{{ download_query }}{% endif %}"
-         class="text-blue-600 hover:underline inline-flex items-center gap-1 font-medium">
-        <i class="fa fa-download text-[11px]"></i> Download filtered Excel
-      </a>
       {% endif %}
     </div>
-    {% endif %}
-  </div>
 
-  <section class="bg-white rounded-lg shadow overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="min-w-full text-sm text-left text-gray-700">
-        <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
-          <tr>
-            {% for header in headers %}
-            <th class="px-4 py-3 whitespace-nowrap">{{ header }}</th>
+    <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left text-slate-700">
+          <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+            <tr>
+              {% for header in headers %}
+                <th class="px-4 py-3 whitespace-nowrap">{{ header }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for row in rows %}
+            <tr class="hover:bg-slate-50/80 transition">
+              {% for cell in row %}
+              <td class="px-4 py-3 whitespace-nowrap text-xs sm:text-sm">
+                {% if cell == "Approved" %}
+                  <span class="inline-flex px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700">Approved</span>
+                {% elif cell == "Rejected" %}
+                  <span class="inline-flex px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-700">Rejected</span>
+                {% elif cell == "Pending" %}
+                  <span class="inline-flex px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-700">Pending</span>
+                {% else %}
+                  {{ cell }}
+                {% endif %}
+              </td>
+              {% endfor %}
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="{{ headers|length }}" class="text-center py-10 text-slate-400">No approved leaves found.</td>
+            </tr>
             {% endfor %}
-          </tr>
-        </thead>
-        <tbody class="bg-white divide-y divide-gray-200">
-          {% for row in rows %}
-          <tr class="hover:bg-gray-50">
-            {% for cell in row %}
-            <td class="px-4 py-3 whitespace-nowrap">
-              {% if cell == "Approved" %}
-                <span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">Approved</span>
-              {% elif cell == "Rejected" %}
-                <span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">Rejected</span>
-              {% elif cell == "Pending" %}
-                <span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Pending</span>
-              {% else %}
-                {{ cell }}
-              {% endif %}
-            </td>
-            {% endfor %}
-          </tr>
-          {% empty %}
-          <tr>
-            <td colspan="{{ headers|length }}" class="text-center py-8 text-gray-500">No approved leaves found.</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 </div>
-
-</body>
-</html>
+{% endblock %}

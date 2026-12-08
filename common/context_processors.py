@@ -29,14 +29,14 @@ def user_context(request):
                 manager = Manager.objects.get(user=request.user)
                 context['profile'] = manager
                 context['is_manager'] = True
-                employees = Employe.objects.filter(manager=manager)
+                employees = Employe.objects.filter(manager=manager, is_active=True)
                 context['notification_count'] = LeaveRequest.objects.filter(employee__in=employees, status='Pending').count()
             except Manager.DoesNotExist:
                 try:
                     employee = Employe.objects.get(user=request.user)
                     context['profile'] = employee
                     context['is_employee'] = True
-                    subordinates = Employe.objects.filter(reporting_employee=employee)
+                    subordinates = Employe.objects.filter(reporting_employee=employee, is_active=True)
                     if subordinates.exists():
                         sub_pending = LeaveRequest.objects.filter(
                             employee__in=subordinates, status='Pending', is_cancelled=False

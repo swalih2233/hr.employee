@@ -1,12 +1,30 @@
 from django import forms
+from common.utils import (
+    format_user_manager_label,
+    get_assigned_manager_user,
+)
 from users.models import User
 from .models import Employe
+
+
+class UserManagerChoiceField(forms.ModelChoiceField):
+    """Display every User with their role (Founder / Manager / Employee / User)."""
+
+    def label_from_instance(self, obj):
+        return format_user_manager_label(obj)
+
 
 class EmployeAdminForm(forms.ModelForm):
     email = forms.EmailField()
     password = forms.CharField(widget=forms.PasswordInput, required=False, help_text="Leave blank to keep the current password.")
     first_name = forms.CharField(max_length=30, required=False)
     last_name = forms.CharField(max_length=30, required=False)
+    assigned_manager_user = UserManagerChoiceField(
+        queryset=User.objects.none(),
+        required=False,
+        label="Assign Manager (Any User / Founder)",
+        help_text="Select any user (Founder, Manager, or Employee) as this employee's manager.",
+    )
     total_annual_allocated = forms.FloatField(
         required=False,
         label="Total Annual Leaves Allocated",
@@ -25,16 +43,20 @@ class EmployeAdminForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        qs = User.objects.all().order_by('email')
         if self.instance and self.instance.pk:
             if getattr(self.instance, 'user', None):
                 self.fields['email'].initial = self.instance.user.email
                 self.fields['first_name'].initial = self.instance.user.first_name
                 self.fields['last_name'].initial = self.instance.user.last_name
+                qs = qs.exclude(pk=self.instance.user_id)
+                self.fields['assigned_manager_user'].initial = get_assigned_manager_user(self.instance.user)
             self.fields['total_annual_allocated'].initial = self.instance.total_annual_leaves
             self.fields['total_medical_allocated'].initial = self.instance.total_medical_leaves
         else:
             self.fields['password'].required = True
             self.fields['password'].help_text = ""
+        self.fields['assigned_manager_user'].queryset = qs
 
     def clean(self):
         cleaned_data = super().clean()

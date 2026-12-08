@@ -1,132 +1,83 @@
-{% extends 'managers/manager_dashboard.html' %}
+{% extends "base/base.html" %}
 {% load static %}
 
-{% block content %}
-<style>
-    .spinner {
-      display: inline-block;
-      width: 16px;
-      height: 16px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      border-top-color: white;
-      border-radius: 50%;
-      animation: spin 0.6s linear infinite;
-      margin-right: 8px;
-      vertical-align: middle;
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-    .btn-loading {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0.7;
-      pointer-events: none;
-    }
-</style>
-<div class="p-4 max-w-lg mx-auto">
-    <div class="bg-white p-6 rounded-lg shadow-md">
-        <h2 class="text-2xl font-semibold mb-4 text-center">Manager Leave Application</h2>
-        
-        <form id="leaveForm" method="post" enctype="multipart/form-data">
-            {% csrf_token %}
-            
-            <!-- Subject Field -->
-            <div class="mb-4">
-                <label for="{{ form.subject.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ form.subject.label }}</label>
-                {{ form.subject }}
-                {% if form.subject.errors %}
-                    <div class="text-red-500 text-sm mt-1">{{ form.subject.errors.0 }}</div>
-                {% endif %}
-            </div>
-            
-            <!-- Leave Type Field -->
-            <div class="mb-4">
-                <label for="{{ form.leave_type.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ form.leave_type.label }}</label>
-                {{ form.leave_type }}
-                {% if form.leave_type.errors %}
-                    <div class="text-red-500 text-sm mt-1">{{ form.leave_type.errors.0 }}</div>
-                {% endif %}
-            </div>
-            
-            <!-- Half-day leave -->
-            {% include 'includes/half_day_fields.html' %}
+{% block container %}
+<div class="min-h-screen bg-slate-50">
+  {% include 'includes/portal-nav.html' %}
 
-            <!-- Date Fields -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <div>
-                    <label for="{{ form.start_date.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ form.start_date.label }}</label>
-                    {{ form.start_date }}
-                    {% if form.start_date.errors %}
-                        <div class="text-red-500 text-sm mt-1">{{ form.start_date.errors.0 }}</div>
-                    {% endif %}
-                </div>
-                <div>
-                    <label for="{{ form.end_date.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ form.end_date.label }}</label>
-                    {{ form.end_date }}
-                    {% if form.end_date.errors %}
-                        <div class="text-red-500 text-sm mt-1">{{ form.end_date.errors.0 }}</div>
-                    {% endif %}
-                </div>
-            </div>
-            
-            <!-- Description Field -->
-            <div class="mb-4">
-                <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ form.description.label }}</label>
-                {{ form.description }}
-                {% if form.description.errors %}
-                    <div class="text-red-500 text-sm mt-1">{{ form.description.errors.0 }}</div>
-                {% endif %}
-            </div>
-            
-            <!-- File Upload Field -->
-            <div class="mb-4">
-                <label for="{{ form.file.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ form.file.label }}</label>
-                {{ form.file }}
-                {% if form.file.errors %}
-                    <div class="text-red-500 text-sm mt-1">{{ form.file.errors.0 }}</div>
-                {% endif %}
-            </div>
-            
-            <!-- Form Errors -->
-            {% if form.non_field_errors %}
-                <div class="mb-4">
-                    {% for error in form.non_field_errors %}
-                        <div class="text-red-500 text-sm">{{ error }}</div>
-                    {% endfor %}
-                </div>
-            {% endif %}
-            
-            <!-- Submit Button -->
-            <div class="text-center">
-                <button type="submit" class="submit-btn w-full bg-indigo-600 text-white font-bold py-2 px-4 rounded hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-50">
-                    <span class="btn-text">Submit Leave Request</span>
-                </button>
-            </div>
-            
-            <!-- Back to Dashboard -->
-            <div class="text-center mt-4">
-                <a href="{% url 'managers:index' %}" class="text-indigo-600 hover:text-indigo-800 text-sm">
-                    ← Back to Dashboard
-                </a>
-            </div>
-        </form>
+  <main class="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-5">
+    <div>
+      <a href="{% url 'managers:manager_dashboard' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition">
+        <i class="fas fa-arrow-left text-xs"></i> Back to Dashboard
+      </a>
     </div>
+
+    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-5">
+        <h1 class="text-xl sm:text-2xl font-bold">Manager Leave Application</h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Submit your leave request for founder review</p>
+      </div>
+
+      <form id="leaveForm" method="post" enctype="multipart/form-data" class="p-5 sm:p-8 space-y-5">
+        {% csrf_token %}
+
+        <div>
+          <label for="{{ form.subject.id_for_label }}" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">{{ form.subject.label }}</label>
+          {{ form.subject }}
+          {% if form.subject.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.subject.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div>
+          <label for="{{ form.leave_type.id_for_label }}" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">{{ form.leave_type.label }}</label>
+          {{ form.leave_type }}
+          {% if form.leave_type.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.leave_type.errors.0 }}</div>{% endif %}
+        </div>
+
+        {% include 'includes/half_day_fields.html' %}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="{{ form.start_date.id_for_label }}" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">{{ form.start_date.label }}</label>
+            {{ form.start_date }}
+            {% if form.start_date.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.start_date.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.end_date.id_for_label }}" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">{{ form.end_date.label }}</label>
+            {{ form.end_date }}
+            {% if form.end_date.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.end_date.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div>
+          <label for="{{ form.description.id_for_label }}" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">{{ form.description.label }}</label>
+          {{ form.description }}
+          {% if form.description.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.description.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div>
+          <label for="{{ form.file.id_for_label }}" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">{{ form.file.label }}</label>
+          {{ form.file }}
+          {% if form.file.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.file.errors.0 }}</div>{% endif %}
+        </div>
+
+        {% if form.non_field_errors %}
+          <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs sm:text-sm space-y-1">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="flex flex-col-reverse sm:flex-row gap-3 pt-2">
+          <a href="{% url 'managers:manager_dashboard' %}" class="sm:w-1/3 inline-flex items-center justify-center border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm py-2.5 px-4 rounded-xl transition">
+            Cancel
+          </a>
+          <button type="submit" class="submit-btn sm:w-2/3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-sm transition">
+            <span class="btn-text">Submit Leave Request</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
 </div>
 
 <script src="{% static 'js/half-day-leave.js' %}"></script>
-<script>
-document.querySelector('#leaveForm').addEventListener('submit', function(e) {
-    const form = this;
-    const submitBtn = form.querySelector('.submit-btn');
-    const btnText = submitBtn.querySelector('.btn-text');
-    const originalText = btnText.textContent;
-
-    // Show loading state
-    submitBtn.disabled = true;
-    submitBtn.classList.add('btn-loading');
-    btnText.innerHTML = '<span class="spinner"></span>Loading...';
-});
-</script>
 {% endblock %}

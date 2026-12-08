@@ -1,38 +1,40 @@
-{% extends 'base/dashboard_base.html' %}
+{% extends "base/base.html" %}
+{% load static %}
 
-{% block content %}
-<div class="p-6 bg-white rounded-lg shadow-md">
-    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Employee Details</h2>
+{% block container %}
+<div class="min-h-screen bg-slate-50">
+  {% include 'includes/portal-nav.html' %}
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-            <p class="text-gray-600"><strong>Name:</strong> {{ employee.user.first_name }} {{ employee.user.last_name }}</p>
-            <p class="text-gray-600"><strong>Email:</strong> {{ employee.user.email }}</p>
-            <p class="text-gray-600"><strong>Department:</strong> {{ employee.department }}</p>
-            <p class="text-gray-600"><strong>Job Title:</strong> {{ employee.designation }}</p>
-            <p class="text-gray-600"><strong>Manager:</strong> 
-                {% if employee.manager %}
-                    {{ employee.manager.user.get_full_name }}
-                {% elif employee.founder %}
-                    {{ employee.founder.user.get_full_name }}
-                {% else %}
-                    -
-                {% endif %}
-            </p>
-            <p class="text-gray-600"><strong>Joining Date:</strong> {{ employee.date_of_joining }}</p>
-            <p class="text-gray-600"><strong>Status:</strong> {{ employee.employe_status }}</p>
-        </div>
-        <div>
-            {% if employee.image %}
-                <img src="{{ employee.image.url }}" alt="{{ employee.user.first_name }} Profile" class="w-32 h-32 rounded-full object-cover mx-auto">
-            {% else %}
-                <img src="{% static 'images/avatar.png' %}" alt="Default Profile" class="w-32 h-32 rounded-full object-cover mx-auto">
-            {% endif %}
-        </div>
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+    <div>
+      <a href="{% url 'managers:manager_dashboard' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition">
+        <i class="fas fa-arrow-left text-xs"></i> Back to Dashboard
+      </a>
     </div>
 
-    <div class="mt-6">
-        <a href="{% url 'managers:manager_dashboard' %}" class="text-indigo-600 hover:text-indigo-800">← Back to Dashboard</a>
+    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-6 sm:p-8">
+      <h1 class="text-xl font-bold text-slate-900 mb-6">Employee Details</h1>
+      <div class="flex flex-col md:flex-row gap-6 items-center md:items-start">
+        <div class="flex-shrink-0">
+          {% if employee.image %}
+            <img src="{{ employee.image.url }}" alt="{{ employee.user.first_name }}" class="w-28 h-28 rounded-full object-cover border-2 border-indigo-100 shadow-sm">
+          {% else %}
+            <div class="w-28 h-28 rounded-full bg-indigo-600 text-white text-2xl font-bold flex items-center justify-center shadow-sm">
+              {{ employee.user.first_name|first|upper }}{{ employee.user.last_name|first|upper|default:'' }}
+            </div>
+          {% endif %}
+        </div>
+        <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm w-full">
+          <div><p class="text-xs text-slate-400">Name</p><p class="font-semibold text-slate-900">{{ employee.user.first_name }} {{ employee.user.last_name }}</p></div>
+          <div><p class="text-xs text-slate-400">Email</p><p class="text-slate-800 break-all">{{ employee.user.email }}</p></div>
+          <div><p class="text-xs text-slate-400">Department</p><p class="text-slate-800">{{ employee.department|default:"—" }}</p></div>
+          <div><p class="text-xs text-slate-400">Job Title</p><p class="text-slate-800">{{ employee.designation|default:"—" }}</p></div>
+          <div><p class="text-xs text-slate-400">Manager</p><p class="text-slate-800">{% if employee.manager %}{{ employee.manager.user.get_full_name }}{% elif employee.founder %}{{ employee.founder.user.get_full_name }}{% else %}—{% endif %}</p></div>
+          <div><p class="text-xs text-slate-400">Joining Date</p><p class="text-slate-800">{{ employee.date_of_joining|date:"d M Y"|default:"N/A" }}</p></div>
+          <div><p class="text-xs text-slate-400">Status</p><p class="text-slate-800">{{ employee.employe_status|default:"Active" }}</p></div>
+        </div>
+      </div>
     </div>
+  </main>
 </div>
 {% endblock %}

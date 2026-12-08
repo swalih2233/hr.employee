@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.utils.html import format_html
+from common.utils import assign_manager_to_user
 from .models import Employe
 from .forms import EmployeAdminForm
 from users.models import User
@@ -19,7 +20,7 @@ class EmployeAdmin(admin.ModelAdmin):
             'fields': ('email', 'password', 'first_name', 'last_name', 'image')
         }),
         ('Professional Info', {
-            'fields': ('employe_id', 'department', 'designation', 'manager', 'previous_manager', 'founder', 'date_of_joining', 'employment_Type', 'reporting_manager', 'work_location', 'employe_status')
+            'fields': ('employe_id', 'department', 'designation', 'assigned_manager_user', 'manager', 'reporting_employee', 'previous_manager', 'founder', 'date_of_joining', 'employment_Type', 'reporting_manager', 'work_location', 'employe_status')
         }),
         ('Leave Management (Total Days Allocated & Balances)', {
             'description': 'Manually adjust Total Allocated Days or Available Leaves. When you update Total Allocated, Available Leaves is automatically calculated as (Allocated - Taken).',
@@ -44,8 +45,14 @@ class EmployeAdmin(admin.ModelAdmin):
     get_email.short_description = 'Email'
 
     def get_manager_display(self, obj):
+        if obj.reporting_employee:
+            sup_user = obj.reporting_employee.user
+            return sup_user.get_full_name() or sup_user.email
         if obj.manager:
             return obj.manager.user.get_full_name() or obj.manager.user.email
+        if obj.founder:
+            founder_user = obj.founder.user
+            return f"{founder_user.get_full_name() or founder_user.email} (Founder)"
         # Highlight employees with no manager so admin can easily spot and fix them
         if obj.previous_manager:
             return format_html(
@@ -80,5 +87,8 @@ class EmployeAdmin(admin.ModelAdmin):
             obj.user = user
         
         super().save_model(request, obj, form, change)
+
+        if 'assigned_manager_user' in form.changed_data:
+            assign_manager_to_user(obj.user, form.cleaned_data.get('assigned_manager_user'))
 
 admin.site.register(Employe, EmployeAdmin)

@@ -1,262 +1,333 @@
 {% extends "base/base.html" %}
-{% block container %}
 {% load static %}
 
-<section class="bg-gray-50 min-h-screen py-6 md:py-12">
-    <div class="container mx-auto px-4">
-        <!-- Back Button -->
-        <div class="mb-4 md:mb-6">
-            <a href="{% url 'employe:details' %}" class="inline-flex items-center text-indigo-600 hover:text-indigo-800 font-medium text-sm md:text-base">
-                <svg class="w-4 h-4 md:w-5 md:h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-                </svg>
-                Back to Profile
-            </a>
-        </div>
+{% block container %}
+<div class="min-h-screen bg-slate-50">
+  {% include 'includes/employee-nav.html' %}
 
-        <!-- Main Form Card -->
-        <div class="bg-white shadow-xl rounded-lg p-4 md:p-8 w-full max-w-6xl mx-auto">
-            <h1 class="text-2xl md:text-3xl font-semibold text-center mb-6 md:mb-8 text-gray-700">Edit Details</h1>
-
-            <!-- Form Starts -->
-            <form action="#" method="post" class="space-y-8 md:space-y-12" enctype="multipart/form-data">
-                {% csrf_token %}
-                
-                <!-- Personal Information Section -->
-                <div class="bg-gray-50 p-4 md:p-6 rounded-lg shadow-md">
-                    <h2 class="text-xl md:text-2xl font-semibold mb-4 md:mb-6 text-gray-700">Personal Information</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                        <div>
-                            <label for="first_name" class="block text-gray-600 font-medium text-sm md:text-base">First Name</label>
-                            <input type="text" id="first_name" name="first_name" value="{{ employe.user.first_name }}" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base" placeholder="first name" required>
-                        </div>
-                        <div>
-                            <label for="last_name" class="block text-gray-600 font-medium text-sm md:text-base">Last Name</label>
-                            <input type="text" id="last_name" name="last_name" value="{{ employe.user.last_name }}" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base" placeholder="last name" required>
-                        </div>
-                        <div>
-                            <label for="email" class="block text-gray-600 font-medium text-sm md:text-base">Email</label>
-                            <input type="email" id="email" name="email" value="{{ employe.user.email }}" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base" placeholder="Enter your email" required>
-                        </div>
-                        <div>
-                            <label for="phone_number" class="block text-gray-600 font-medium text-sm md:text-base">Phone Number</label>
-                            <input type="text" id="phone_number" name="phone_number" value="{{ employe.user.phone_number }}" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base" placeholder="phone number">
-                        </div>
-                        <div>
-                            <label for="date_of_birth" class="block text-gray-600 font-medium text-sm md:text-base">Date of Birth</label>
-                            <input type="date" id="date_of_birth" name="date_of_birth" value="{{ user_date_of_birth }}" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="gender" class="block text-gray-600 font-medium text-sm md:text-base">Gender</label>
-                            <select id="gender" name="gender" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                                <option value="">Select Gender</option>
-                                <option value="Male" {% if employe.user.gender == 'Male' %}selected{% endif %}>Male</option>
-                                <option value="Female" {% if employe.user.gender == 'Female' %}selected{% endif %}>Female</option>
-                                <option value="Other" {% if employe.user.gender == 'Other' %}selected{% endif %}>Other</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="image" class="block text-gray-600 font-medium text-sm md:text-base">Profile Image</label>
-                            <input type="file" id="image" name="image" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                            <img src="{{ employe.image.url }}" alt="image" class="mt-2 w-16 h-16 md:w-20 md:h-20 rounded-lg border border-gray-300 object-cover">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Employment Details Section -->
-                <div class="bg-gray-50 p-4 md:p-6 rounded-lg shadow-md">
-                    <h2 class="text-xl md:text-2xl font-semibold mb-4 md:mb-6 text-gray-700">Employment Details</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                        <div>
-                            <label for="employe_id" class="block text-gray-600 font-medium text-sm md:text-base">Employee ID</label>
-                            <input type="text" id="employe_id" name="employe_id" value="{{ employe.employe_id }}" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base" disabled>
-                        </div>
-                        <div>
-                            <label for="department" class="block text-gray-600 font-medium text-sm md:text-base">Department</label>
-                            <input type="text" id="department" name="department" value="{{ employe.department }}" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="designation" class="block text-gray-600 font-medium text-sm md:text-base">Designation</label>
-                            <input type="text" id="designation" name="designation" value="{{ employe.designation }}" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="date_of_joining" class="block text-gray-600 font-medium text-sm md:text-base">Date of Joining</label>
-                            <input type="date" id="date_of_joining" name="date_of_joining" value="{{ date_joining }}" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="employment_Type" class="block text-gray-600 font-medium text-sm md:text-base">Employment Type</label>
-                            <select id="employment_Type" name="employment_Type" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                                <option value="">Select Type</option>
-                                <option value="FT" {% if employe.employment_Type == 'FT' %}selected{% endif %}>Full Time</option>
-                                <option value="PT" {% if employe.employment_Type == 'PT' %}selected{% endif %}>Part Time</option>
-                                <option value="CT" {% if employe.employment_Type == 'CT' %}selected{% endif %}>Contract</option>
-                                <option value="FR" {% if employe.employment_Type == 'FR' %}selected{% endif %}>Freelance</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="employe_status" class="block text-gray-600 font-medium text-sm md:text-base">Employee Status</label>
-                            <select id="employe_status" name="employe_status" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                                <option value="">Select Status</option>
-                                <option value="AT" {% if employe.employe_status == 'AT' %}selected{% endif %}>Active</option>
-                                <option value="PR" {% if employe.employe_status == 'PR' %}selected{% endif %}>Probation</option>
-                                <option value="LE" {% if employe.employe_status == 'LE' %}selected{% endif %}>Leave</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="reporting_manager" class="block text-gray-600 font-medium text-sm md:text-base">Reporting Manager</label>
-                            <input type="text" id="reporting_manager" value="{{ employe.reporting_manager }}" name="reporting_manager" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="work_location" class="block text-gray-600 font-medium text-sm md:text-base">Work Location</label>
-                            <input type="text" id="work_location" value="{{ employe.work_location }}" name="work_location" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Address Section -->
-                <div class="bg-gray-50 p-4 md:p-6 rounded-lg shadow-md">
-                    <h2 class="text-xl md:text-2xl font-semibold mb-4 md:mb-6 text-gray-700">Address</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                        <div class="md:col-span-2 lg:col-span-3">
-                            <label for="permanent_address" class="block text-gray-600 font-medium text-sm md:text-base">Permanent Address</label>
-                            <input type="text" id="permanent_address" value="{{ address.permanent_address }}" name="permanent_address" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="country" class="block text-gray-600 font-medium text-sm md:text-base">Country</label>
-                            <input type="text" id="country" name="country" value="{{ address.country }}" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="city" class="block text-gray-600 font-medium text-sm md:text-base">City</label>
-                            <input type="text" id="city" value="{{ address.city }}" name="city" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="pincode" class="block text-gray-600 font-medium text-sm md:text-base">Pincode</label>
-                            <input type="text" id="pincode" value="{{ address.pincode }}" name="pincode" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Emergency Contact Section -->
-                <div class="bg-gray-50 p-4 md:p-6 rounded-lg shadow-md">
-                    <h2 class="text-xl md:text-2xl font-semibold mb-4 md:mb-6 text-gray-700">Emergency Contact</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                        <div>
-                            <label for="contact_name" class="block text-gray-600 font-medium text-sm md:text-base">Name</label>
-                            <input type="text" id="contact_name" value="{{ contact.contact_name }}" name="contact_name" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="relationship" class="block text-gray-600 font-medium text-sm md:text-base">Relationship</label>
-                            <input type="text" id="relationship" value="{{ contact.relationship }}" name="relationship" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="contact_number" class="block text-gray-600 font-medium text-sm md:text-base">Phone Number</label>
-                            <input type="text" id="contact_number" value="{{ contact.contact_number }}" name="contact_number" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="emergency_country" class="block text-gray-600 font-medium text-sm md:text-base">Country</label>
-                            <input type="text" id="emergency_country" value="{{ contact.country }}" name="emergency_country" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="emergency_city" class="block text-gray-600 font-medium text-sm md:text-base">City</label>
-                            <input type="text" id="emergency_city" value="{{ contact.city }}" name="emergency_city" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="emergency_pincode" class="block text-gray-600 font-medium text-sm md:text-base">Pincode</label>
-                            <input type="text" id="emergency_pincode" value="{{ contact.pincode }}" name="emergency_pincode" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Benefits Section -->
-                <div class="bg-gray-50 p-4 md:p-6 rounded-lg shadow-md">
-                    <h2 class="text-xl md:text-2xl font-semibold mb-4 md:mb-6 text-gray-700">Benefits</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                        <div>
-                            <label for="salary_details" class="block text-gray-600 font-medium text-sm md:text-base">Salary Details</label>
-                            <input type="text" id="salary_details" value="{{ benefits.salary_details }}" name="salary_details" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="pancard" class="block text-gray-600 font-medium text-sm md:text-base">PAN Card</label>
-                            <input type="text" id="pancard" value="{{ benefits.pancard }}" name="pancard" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="pf_fund" class="block text-gray-600 font-medium text-sm md:text-base">PF Fund</label>
-                            <input type="number" step="0.01" value="{{ benefits.pf_fund }}" id="pf_fund" name="pf_fund" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="state_insurance_number" class="block text-gray-600 font-medium text-sm md:text-base">State Insurance Number</label>
-                            <input type="text" id="state_insurance_number" value="{{ benefits.state_insurance_number }}" name="state_insurance_number" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Background Section -->
-                <div class="bg-gray-50 p-4 md:p-6 rounded-lg shadow-md">
-                    <h2 class="text-xl md:text-2xl font-semibold mb-4 md:mb-6 text-gray-700">Background</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                        <div>
-                            <label for="educational_qualifications" class="block text-gray-600 font-medium text-sm md:text-base">Educational Qualifications</label>
-                            <input type="text" id="educational_qualifications" value="{{ background.educational_qualifications }}" name="educational_qualifications" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="previous_details" class="block text-gray-600 font-medium text-sm md:text-base">Previous Details</label>
-                            <input type="text" id="previous_details" value="{{ background.previous_details }}" name="previous_details" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Identification Section -->
-                <div class="bg-gray-50 p-4 md:p-6 rounded-lg shadow-md">
-                    <h2 class="text-xl md:text-2xl font-semibold mb-4 md:mb-6 text-gray-700">Identification</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                        <div>
-                            <label for="identification_type" class="block text-gray-600 font-medium text-sm md:text-base">Identification Type</label>
-                            <select id="identification_type" name="identification_type" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                                <option value="">Select Identification Type</option>
-                                <option value="AD">Adhaar</option>
-                                <option value="PS">Passport</option>
-                                <option value="SSN">Social Security Number (US)</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="work_authorization" class="block text-gray-600 font-medium text-sm md:text-base">Work Authorization</label>
-                            <input type="text" id="work_authorization" value="{{identification.work_authorization}}" name="work_authorization" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="identification_file" class="block text-gray-600 font-medium text-sm md:text-base">Identification File</label>
-                            <input type="file" id="identification_file" name="identification_file" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Work Schedule Section -->
-                <div class="bg-gray-50 p-4 md:p-6 rounded-lg shadow-md">
-                    <h2 class="text-xl md:text-2xl font-semibold mb-4 md:mb-6 text-gray-700">Work Schedule</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                        <div>
-                            <label for="start_time" class="block text-gray-600 font-medium text-sm md:text-base">Start Time</label>
-                            <input type="time" id="start_time" value="{{schedule_start_time}}" name="start_time" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                        <div>
-                            <label for="end_time" class="block text-gray-600 font-medium text-sm md:text-base">End Time</label>
-                            <input type="time" id="end_time" value="{{schedule_end_time}}" name="end_time" class="mt-1 block w-full border border-gray-300 p-2 md:p-3 rounded-lg focus:ring focus:ring-blue-300 focus:border-blue-500 text-sm md:text-base">
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Submit Button -->
-                <div class="flex flex-col sm:flex-row justify-center gap-3 mt-6 md:mt-8">
-                    <a href="{% url 'employe:details' %}" class="bg-gray-500 text-white font-semibold px-6 py-2 md:py-3 rounded-lg hover:bg-gray-600 transition duration-300 text-center text-sm md:text-base">
-                        Cancel
-                    </a>
-                    <button type="submit" class="bg-blue-500 text-white font-semibold px-6 py-2 md:py-3 rounded-lg hover:bg-blue-600 transition duration-300 text-sm md:text-base">
-                        Save Changes
-                    </button>
-                </div>
-            </form>
-            <!-- Form Ends -->
-        </div>
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+    <div class="mb-5">
+      <a href="{% url 'employe:details' %}" class="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-800 font-semibold text-sm transition">
+        <i class="fas fa-arrow-left text-xs"></i> Back to Profile
+      </a>
     </div>
-</section>
 
+    <div class="bg-white border border-slate-200/80 shadow-sm rounded-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold">Edit Profile Details</h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Keep your personal, contact, and work details up to date</p>
+        </div>
+        {% if employe.employe_id %}
+          <span class="self-start sm:self-auto px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-mono text-indigo-300">
+            ID: {{ employe.employe_id }}
+          </span>
+        {% endif %}
+      </div>
+
+      <form action="#" method="post" class="p-5 sm:p-8 space-y-6" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <!-- Personal Information -->
+        <div class="bg-slate-50/70 border border-slate-200/80 p-4 sm:p-6 rounded-2xl">
+          <h2 class="text-base sm:text-lg font-bold mb-4 text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 inline-flex items-center justify-center text-xs"><i class="fas fa-user"></i></span>
+            Personal Information
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div>
+              <label for="first_name" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">First Name *</label>
+              <input type="text" id="first_name" name="first_name" value="{{ employe.user.first_name|default:'' }}" required
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="last_name" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Last Name *</label>
+              <input type="text" id="last_name" name="last_name" value="{{ employe.user.last_name|default:'' }}" required
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="email" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Email *</label>
+              <input type="email" id="email" name="email" value="{{ employe.user.email|default:'' }}" required
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="phone_number" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Phone Number</label>
+              <input type="text" id="phone_number" name="phone_number" value="{{ employe.user.phone_number|default:'' }}"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="date_of_birth" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Date of Birth</label>
+              <input type="date" id="date_of_birth" name="date_of_birth" value="{{ employe.user.date_of_birth|date:'Y-m-d'|default:'' }}"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="gender" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Gender</label>
+              <select id="gender" name="gender"
+                      class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                <option value="">Select Gender</option>
+                <option value="M" {% if employe.user.gender == 'M' or employe.user.gender == 'Male' %}selected{% endif %}>Male</option>
+                <option value="F" {% if employe.user.gender == 'F' or employe.user.gender == 'Female' %}selected{% endif %}>Female</option>
+                <option value="O" {% if employe.user.gender == 'O' or employe.user.gender == 'Other' %}selected{% endif %}>Other</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label for="image" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Profile Image</label>
+              <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                {% if employe.image %}
+                  <img src="{{ employe.image.url }}" alt="Profile" class="w-16 h-16 rounded-2xl border border-slate-200 object-cover flex-shrink-0">
+                {% endif %}
+                <input type="file" id="image" name="image" accept="image/*"
+                       class="w-full bg-white border border-slate-300 p-2 rounded-xl text-xs sm:text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Employment Details -->
+        <div class="bg-slate-50/70 border border-slate-200/80 p-4 sm:p-6 rounded-2xl">
+          <h2 class="text-base sm:text-lg font-bold mb-4 text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 inline-flex items-center justify-center text-xs"><i class="fas fa-briefcase"></i></span>
+            Employment Details
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div>
+              <label for="employe_id" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Employee ID</label>
+              <input type="text" id="employe_id" name="employe_id" value="{{ employe.employe_id|default:'' }}" disabled
+                     class="w-full bg-slate-100 border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm text-slate-500 cursor-not-allowed">
+            </div>
+            <div>
+              <label for="department" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Department</label>
+              <input type="text" id="department" name="department" value="{{ employe.department|default:'' }}"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="designation" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Designation</label>
+              <input type="text" id="designation" name="designation" value="{{ employe.designation|default:'' }}"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="date_of_joining" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Date of Joining</label>
+              <input type="date" id="date_of_joining" name="date_of_joining" value="{{ employe.date_of_joining|date:'Y-m-d'|default:'' }}"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="employment_Type" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Employment Type</label>
+              <select id="employment_Type" name="employment_Type"
+                      class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                <option value="">Select Type</option>
+                <option value="Full-Time" {% if employe.employment_Type == 'Full-Time' or employe.employment_Type == 'FT' %}selected{% endif %}>Full-Time</option>
+                <option value="Part-Time" {% if employe.employment_Type == 'Part-Time' or employe.employment_Type == 'PT' %}selected{% endif %}>Part-Time</option>
+                <option value="Contract" {% if employe.employment_Type == 'Contract' or employe.employment_Type == 'CT' %}selected{% endif %}>Contract</option>
+                <option value="Internship" {% if employe.employment_Type == 'Internship' or employe.employment_Type == 'FR' %}selected{% endif %}>Internship</option>
+              </select>
+            </div>
+            <div>
+              <label for="employe_status" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Employee Status</label>
+              <select id="employe_status" name="employe_status"
+                      class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                <option value="">Select Status</option>
+                <option value="AT" {% if employe.employe_status == 'AT' %}selected{% endif %}>Active</option>
+                <option value="PR" {% if employe.employe_status == 'PR' %}selected{% endif %}>Probation</option>
+                <option value="LE" {% if employe.employe_status == 'LE' %}selected{% endif %}>Leave</option>
+              </select>
+            </div>
+            <div>
+              <label for="reporting_manager" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Reporting Manager</label>
+              <input type="text" id="reporting_manager" value="{{ employe.reporting_manager|default:'' }}" name="reporting_manager"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="work_location" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Work Location</label>
+              <input type="text" id="work_location" value="{{ employe.work_location|default:'' }}" name="work_location"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Address Section -->
+        <div class="bg-slate-50/70 border border-slate-200/80 p-4 sm:p-6 rounded-2xl">
+          <h2 class="text-base sm:text-lg font-bold mb-4 text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-600 inline-flex items-center justify-center text-xs"><i class="fas fa-map-marker-alt"></i></span>
+            Address
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label for="permanent_address" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Permanent Address</label>
+              <input type="text" id="permanent_address" value="{{ address.permanent_address|default:'' }}" name="permanent_address"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="country" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Country</label>
+              <input type="text" id="country" name="country" value="{{ address.country|default:'' }}"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="city" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">City</label>
+              <input type="text" id="city" value="{{ address.city|default:'' }}" name="city"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="pincode" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Pincode</label>
+              <input type="text" id="pincode" value="{{ address.pincode|default:'' }}" name="pincode"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Emergency Contact -->
+        <div class="bg-slate-50/70 border border-slate-200/80 p-4 sm:p-6 rounded-2xl">
+          <h2 class="text-base sm:text-lg font-bold mb-4 text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-600 inline-flex items-center justify-center text-xs"><i class="fas fa-phone-volume"></i></span>
+            Emergency Contact
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div>
+              <label for="contact_name" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Name</label>
+              <input type="text" id="contact_name" value="{{ contact.contact_name|default:'' }}" name="contact_name"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="relationship" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Relationship</label>
+              <input type="text" id="relationship" value="{{ contact.relationship|default:'' }}" name="relationship"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="contact_number" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Phone Number</label>
+              <input type="text" id="contact_number" value="{{ contact.contact_number|default:'' }}" name="contact_number"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="emergency_country" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Country</label>
+              <input type="text" id="emergency_country" value="{{ contact.country|default:'' }}" name="emergency_country"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="emergency_city" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">City</label>
+              <input type="text" id="emergency_city" value="{{ contact.city|default:'' }}" name="emergency_city"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="emergency_pincode" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Pincode</label>
+              <input type="text" id="emergency_pincode" value="{{ contact.pincode|default:'' }}" name="emergency_pincode"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Benefits -->
+        <div class="bg-slate-50/70 border border-slate-200/80 p-4 sm:p-6 rounded-2xl">
+          <h2 class="text-base sm:text-lg font-bold mb-4 text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-600 inline-flex items-center justify-center text-xs"><i class="fas fa-award"></i></span>
+            Benefits
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            <div>
+              <label for="salary_details" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Salary Details</label>
+              <input type="text" id="salary_details" value="{{ benefits.salary_details|default:'' }}" name="salary_details"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="pancard" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">PAN Card</label>
+              <input type="text" id="pancard" value="{{ benefits.pancard|default:'' }}" name="pancard"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="pf_fund" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">PF Fund</label>
+              <input type="number" step="0.01" value="{{ benefits.pf_fund|default:'' }}" id="pf_fund" name="pf_fund"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="state_insurance_number" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">State Insurance No.</label>
+              <input type="text" id="state_insurance_number" value="{{ benefits.state_insurance_number|default:'' }}" name="state_insurance_number"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Background -->
+        <div class="bg-slate-50/70 border border-slate-200/80 p-4 sm:p-6 rounded-2xl">
+          <h2 class="text-base sm:text-lg font-bold mb-4 text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-purple-100 text-purple-600 inline-flex items-center justify-center text-xs"><i class="fas fa-graduation-cap"></i></span>
+            Background
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+            <div>
+              <label for="educational_qualifications" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Educational Qualifications</label>
+              <input type="text" id="educational_qualifications" value="{{ background.educational_qualifications|default:'' }}" name="educational_qualifications"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="previous_details" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Previous Details</label>
+              <input type="text" id="previous_details" value="{{ background.previous_details|default:'' }}" name="previous_details"
+                     class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Identification & Work Schedule -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-slate-50/70 border border-slate-200/80 p-4 sm:p-6 rounded-2xl">
+            <h2 class="text-base sm:text-lg font-bold mb-4 text-slate-900 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-teal-100 text-teal-600 inline-flex items-center justify-center text-xs"><i class="fas fa-passport"></i></span>
+              Identification
+            </h2>
+            <div class="space-y-4">
+              <div>
+                <label for="identification_type" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Identification Type</label>
+                <select id="identification_type" name="identification_type"
+                        class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                  <option value="">Select Identification Type</option>
+                  <option value="AD" {% if identification.employe_type == 'AD' %}selected{% endif %}>Adhaar</option>
+                  <option value="PS" {% if identification.employe_type == 'PS' %}selected{% endif %}>Passport</option>
+                  <option value="SSN" {% if identification.employe_type == 'SSN' %}selected{% endif %}>Social Security Number (US)</option>
+                </select>
+              </div>
+              <div>
+                <label for="work_authorization" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Work Authorization</label>
+                <input type="text" id="work_authorization" value="{{ identification.work_authorization|default:'' }}" name="work_authorization"
+                       class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+              </div>
+              <div>
+                <label for="identification_file" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Identification File</label>
+                <input type="file" id="identification_file" name="identification_file"
+                       class="w-full bg-white border border-slate-300 p-2 rounded-xl text-xs sm:text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold">
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50/70 border border-slate-200/80 p-4 sm:p-6 rounded-2xl">
+            <h2 class="text-base sm:text-lg font-bold mb-4 text-slate-900 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 inline-flex items-center justify-center text-xs"><i class="fas fa-clock"></i></span>
+              Work Schedule
+            </h2>
+            <div class="space-y-4">
+              <div>
+                <label for="start_time" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Start Time</label>
+                <input type="time" id="start_time" value="{{ schedule.start_time|time:'H:i'|default:'' }}" name="start_time"
+                       class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+              </div>
+              <div>
+                <label for="end_time" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">End Time</label>
+                <input type="time" id="end_time" value="{{ schedule.end_time|time:'H:i'|default:'' }}" name="end_time"
+                       class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit Buttons -->
+        <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4 border-t border-slate-200">
+          <a href="{% url 'employe:details' %}"
+             class="px-6 py-2.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold rounded-xl transition text-center text-sm">
+            Cancel
+          </a>
+          <button type="submit"
+                  class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm transition text-sm">
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
 {% endblock %}

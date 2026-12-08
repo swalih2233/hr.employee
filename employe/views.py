@@ -9,6 +9,7 @@ from common.decorators import allow_employee, role_required
 from common.utils import (
     get_user_profile, get_leave_balance_info, sync_prorated_leave_if_needed,
     can_withdraw_leave, sync_employee_profile_from_related, get_employee_display_profile,
+    get_employee_reporting_manager, get_user_display_name,
 )
 from employe.models import *
 from employe.models import LeaveRequest
@@ -62,7 +63,7 @@ def details(request):
         leave.leave_duration = leave.calculate_working_days()
     leave_balance_info = get_leave_balance_info(request.user)
 
-    subordinates = Employe.objects.filter(reporting_employee=employe)
+    subordinates = Employe.objects.filter(reporting_employee=employe, is_active=True)
     subordinate_leaves = LeaveRequest.objects.filter(employee__in=subordinates).order_by('-created_date')
     for sub_leave in subordinate_leaves:
         sub_leave.calculated_duration = sub_leave.calculate_working_days()
@@ -86,6 +87,7 @@ def details(request):
         'subordinates': subordinates,
         'subordinate_leaves': subordinate_leaves,
         'pending_sub_count': pending_sub_count,
+        'manager_display': get_employee_reporting_manager(employe),
     }
 
     return render(request, "employe/details.html", context=context)
@@ -115,7 +117,7 @@ def employee_dashboard(request):
 
     leave_balance_info = get_leave_balance_info(request.user)
 
-    subordinates = Employe.objects.filter(reporting_employee=employee)
+    subordinates = Employe.objects.filter(reporting_employee=employee, is_active=True)
     sub_pending = LeaveRequest.objects.filter(employee__in=subordinates, status='Pending', is_cancelled=False).count()
 
     context = {
@@ -207,6 +209,13 @@ def apply_leave(request):
                     )
                 elif employe.manager and employe.manager.user.email:
                     send_leave_notification(request, leave_request, 'new_request', employe.manager.user.email, manager_name=employe.manager.user.get_full_name(), cc_founder=True)
+                elif employe.founder and employe.founder.user.email:
+                    send_leave_notification(
+                        request, leave_request, 'new_request',
+                        employe.founder.user.email,
+                        manager_name=get_user_display_name(employe.founder.user),
+                        cc_founder=True,
+                    )
                 else:
                     # If no manager or reporting employee, notify founder directly
                     send_leave_notification(request, leave_request, 'new_request', None, cc_founder=True)
@@ -368,14 +377,31 @@ def withdraw_leave(request, id):
         # Notification logic
         try:
             if current_employee.reporting_employee:
-                supervisor_email = current_employee.reporting_employee.user.email
-                send_leave_notification(request, leave_request, 'withdrawal_requested', supervisor_email, cc_founder=True)
+                supervisor_user = current_employee.reporting_employee.user
+                send_leave_notification(
+                    request, leave_request, 'withdrawal_requested',
+                    supervisor_user.email,
+                    manager_name=get_user_display_name(supervisor_user),
+                    cc_founder=True,
+                )
             elif current_employee.manager:
-                manager_email = current_employee.manager.user.email
-                send_leave_notification(request, leave_request, 'withdrawal_requested', manager_email, cc_founder=True)
+                manager_user = current_employee.manager.user
+                send_leave_notification(
+                    request, leave_request, 'withdrawal_requested',
+                    manager_user.email,
+                    manager_name=get_user_display_name(manager_user),
+                    cc_founder=True,
+                )
             elif current_employee.founder:
-                founder_email = current_employee.founder.user.email
-                send_leave_notification(request, leave_request, 'withdrawal_requested', founder_email)
+                founder_user = current_employee.founder.user
+                send_leave_notification(
+                    request, leave_request, 'withdrawal_requested',
+                    founder_user.email,
+                    manager_name=get_user_display_name(founder_user),
+                    cc_founder=True,
+                )
+            else:
+                send_leave_notification(request, leave_request, 'withdrawal_requested', None, cc_founder=True)
 
             messages.success(request, "Withdrawal request submitted successfully.")
         except Exception as e:
@@ -425,6 +451,14 @@ def cancel_leave(request, id):
             manager_email = current_employee.manager.user.email
             manager_name = current_employee.manager.user.get_full_name()
             send_leave_notification(request, leave_request, 'cancelled', manager_email, manager_name=manager_name, cc_founder=True)
+        elif current_employee.founder:
+            founder_user = current_employee.founder.user
+            send_leave_notification(
+                request, leave_request, 'cancelled',
+                founder_user.email,
+                manager_name=get_user_display_name(founder_user),
+                cc_founder=True,
+            )
         else:
             # If no manager or supervisor, notify founder directly
             send_leave_notification(request, leave_request, 'cancelled', None, cc_founder=True)
@@ -818,7 +852,7 @@ def add_employe(request):
 def subordinate_leave_requests(request):
     """View leave requests from subordinate employees"""
     current_employee = get_object_or_404(Employe, user=request.user)
-    subordinates = Employe.objects.filter(reporting_employee=current_employee)
+    subordinates = Employe.objects.filter(reporting_employee=current_employee, is_active=True)
 
     pending_leaves = LeaveRequest.objects.filter(
         employee__in=subordinates,
@@ -1000,7 +1034,7 @@ def _get_subordinate_member_and_count(request, employee_id):
         messages.error(request, "You do not have permission to view this employee's details.")
         return None, None, 0
 
-    subordinates = Employe.objects.filter(reporting_employee=current_employee)
+    subordinates = Employe.objects.filter(reporting_employee=current_employee, is_active=True)
     sub_pending = LeaveRequest.objects.filter(
         employee__in=subordinates, status="Pending", is_cancelled=False
     ).count()

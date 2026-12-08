@@ -1,79 +1,37 @@
 {% extends "base/base.html" %}
-{% load leave_filters %}
+{% load static leave_filters %}
 {% block container %}
-{% load static %}
 <script src="https://cdn.jsdelivr.net/gh/alpinejs/alpine@v2.x.x/dist/alpine.min.js" defer></script>
 
-  <!-- Header -->
-  <header class="bg-white shadow-sm px-4 md:px-6 py-4 flex items-center justify-between">
-    <div class="flex items-center space-x-3">
-      <!-- Logo -->
-         <!-- Logo -->
-   <a href="{% url 'employe:details' %}" class="flex items-center">
-        <img src="/static/images/Black Transparent Mavendeor .png"
-             alt="Logo"
-             class="h-11 md:h-[70px] w-auto object-contain">
-    </a>
-      <!-- Search (hidden on mobile) -->
-      
-    </div>
-    <div class="flex items-center space-x-3 md:space-x-6">
-      
-      <img src="{% if profile.image %}{{ profile.image.url }}{% else %}{% static 'images/1.png' %}{% endif %}" class="w-8 h-8 md:w-9 md:h-9 rounded-full object-cover cursor-pointer">
-    </div>
-  </header>
+<div class="min-h-screen bg-slate-50">
+  {% include 'includes/employee-nav.html' %}
 
-<section class="pt-6 md:pt-[10vh] pb-6" x-data="{ 
-    showWithdrawSidebar: false, 
-    withdrawLeaveId: null, 
-    withdrawLeaveSubject: '', 
-    withdrawLeaveDates: '',
-    openMenuId: null
-}">
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
+           x-data="{ showWithdrawSidebar: false, withdrawLeaveId: null, withdrawLeaveSubject: '', withdrawLeaveDates: '' }">
 
-
-
-  <div class="container mx-auto px-4">
-        <!-- Back Link -->
-  <div class="mb-6">
-    <a href="{% url 'employe:details' %}" class="text-blue-600 hover:underline text-sm font-medium inline-flex items-center">
-      <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-      </svg>
-      Home
-    </a>
-  </div>
-
-    <!-- Django Messages Framework -->
-    {% if messages %}
-    <div class="mb-4">
-        {% for message in messages %}
-        <div class="p-4 rounded-md {% if message.tags == 'success' %}bg-green-100 text-green-800{% elif message.tags == 'warning' %}bg-yellow-100 text-yellow-800{% else %}bg-red-100 text-red-800{% endif %}" role="alert">
-            <p class="text-sm">{{ message }}</p>
-        </div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <!-- Page Title -->
-    <div class="mb-6">
-      <h1 class="text-2xl md:text-3xl font-bold text-gray-900">My Leave Requests</h1>
-      <p class="text-sm text-gray-500 mt-1">View and track all your leave applications</p>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <a href="{% url 'employe:details' %}" class="text-indigo-600 hover:text-indigo-800 text-sm font-semibold inline-flex items-center gap-1.5">
+        <i class="fas fa-arrow-left text-xs"></i> Back to Profile
+      </a>
+      <a href="{% url 'employe:leaveform' %}" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition">
+        <i class="fas fa-plus"></i> Apply Leave
+      </a>
     </div>
 
-    <!-- FILTERS -->
-    <div class="bg-white rounded-lg shadow p-4 mb-6">
-      <div class="flex flex-wrap gap-3">
-        <input type="text" 
-               id="searchInput"
-               placeholder="Search..." 
-               class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-full sm:w-auto sm:flex-1 focus:ring-2 focus:ring-indigo-500">
-        <select id="typeFilter" class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-full sm:w-auto focus:ring-2 focus:ring-indigo-500">
-          <option value="">All Type</option>
+    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900">My Leave Requests</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">View and track all your leave applications and withdrawals</p>
+      </div>
+      <div class="flex flex-wrap gap-2.5 w-full sm:w-auto">
+        <input type="text" id="searchInput" placeholder="Search leaves..."
+               class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm w-full sm:w-52 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+        <select id="typeFilter" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white w-full sm:w-auto focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+          <option value="">All Types</option>
           <option value="Annual Leave">Annual Leave</option>
           <option value="Medical Leave">Medical Leave</option>
         </select>
-        <select id="statusFilter" class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-full sm:w-auto focus:ring-2 focus:ring-indigo-500">
+        <select id="statusFilter" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white w-full sm:w-auto focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
           <option value="">All Status</option>
           <option value="APPROVED">Approved</option>
           <option value="PENDING">Pending</option>
@@ -85,333 +43,245 @@
       </div>
     </div>
 
-    <!-- DESKTOP TABLE -->
-    <div class="overflow-x-auto hidden md:block bg-white rounded-lg shadow">
-      <table id="leaveTable" class="min-w-full">
-        <thead class="bg-gray-50 text-gray-600 text-xs uppercase">
-          <tr>
-            <th class="py-3 px-4 text-left font-medium">Subject</th>
-            <th class="py-3 px-4 text-left font-medium">Reason</th>
-            <th class="py-3 px-4 text-left font-medium">From</th>
-            <th class="py-3 px-4 text-left font-medium">To</th>
-            {% include 'includes/leave_table_type_days_time_head.html' with th_class='py-3 px-4 text-left font-medium' %}
-            <th class="py-3 px-4 text-left font-medium">Attachment</th>
-            <th class="py-3 px-4 text-left font-medium">Status</th>
-            <th class="py-3 px-4 text-left font-medium">Actions</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          {% for instance in instances %}
-          <tr class="hover:bg-gray-50 transition-colors">
-            <td class="py-3 px-4 text-sm">{{ instance.subject }}</td>
-            <td class="py-3 px-4 text-sm">
+    <!-- Desktop Table -->
+    <div class="hidden md:block bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table id="leaveTable" class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-500 text-[11px] font-semibold uppercase tracking-wider border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Subject</th>
+              <th class="py-3 px-4">Reason</th>
+              <th class="py-3 px-4">From</th>
+              <th class="py-3 px-4">To</th>
+              {% include 'includes/leave_table_type_days_time_head.html' with th_class='py-3 px-4 whitespace-nowrap' %}
+              <th class="py-3 px-4">Attachment</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for instance in instances %}
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3.5 px-4 font-semibold text-slate-900">{{ instance.subject }}</td>
+              <td class="py-3.5 px-4 max-w-[240px]">
                 <div x-data="{ expanded: false }">
-                    <div class="text-xs text-gray-500" x-show="!expanded">
-                        {{ instance.description|truncatechars:50|default:"-" }}
-                        {% if instance.description|length > 50 %}
-                            <button @click="expanded = true" class="text-blue-600 hover:underline ml-1 text-xs focus:outline-none">Read More</button>
-                        {% endif %}
-                    </div>
-                    <div class="text-xs text-gray-500" x-show="expanded" x-cloak>
-                        {{ instance.description }}
-                        <button @click="expanded = false" class="text-blue-600 hover:underline ml-1 text-xs focus:outline-none">Show Less</button>
-                    </div>
+                  <div class="text-xs text-slate-600" x-show="!expanded">
+                    {{ instance.description|truncatechars:45|default:"-" }}
+                    {% if instance.description|length > 45 %}
+                      <button type="button" @click="expanded = true" class="text-indigo-600 hover:underline ml-1 font-medium">More</button>
+                    {% endif %}
+                  </div>
+                  <div class="text-xs text-slate-600" x-show="expanded" x-cloak>
+                    {{ instance.description }}
+                    <button type="button" @click="expanded = false" class="text-indigo-600 hover:underline ml-1 font-medium">Less</button>
+                  </div>
                 </div>
-            </td>
-            <td class="py-3 px-4 text-sm">{{ instance.start_date|date:"d M Y" }}</td>
-            <td class="py-3 px-4 text-sm">{{ instance.end_date|date:"d M Y" }}</td>
-            {% include 'includes/leave_table_type_days_time_cells.html' with leave=instance td_class='py-3 px-4 text-sm' %}
-            <td class="py-3 px-4 text-sm">
-              {% if instance.attachment %}
-                <a href="{{ instance.attachment.url }}" class="text-blue-600 hover:text-blue-800 underline">
-                  <i class="fas fa-file-download mr-1"></i>Download
-                </a>
-              {% else %}
-                <span class="text-gray-400">–</span>
-              {% endif %}
-            </td>
-            <td class="py-3 px-4 status-col">
-              {% if instance.is_withdrawn %}
-                <span class="bg-purple-100 text-purple-700 text-xs font-semibold px-2 py-1 rounded-full">WITHDRAWN</span>
-              {% elif instance.is_withdrawal_requested %}
-                <span class="bg-indigo-100 text-indigo-700 text-xs font-semibold px-2 py-1 rounded-full">WITHDRAWAL PENDING</span>
-              {% elif instance.is_approved %}
-                <span class="bg-green-100 text-green-700 text-xs font-semibold px-2 py-1 rounded-full">APPROVED</span>
-              {% elif instance.is_rejected %}
-                <span class="bg-red-100 text-red-700 text-xs font-semibold px-2 py-1 rounded-full">REJECTED</span>
-              {% elif instance.is_cancelled %}
-                <span class="bg-gray-100 text-gray-700 text-xs font-semibold px-2 py-1 rounded-full">CANCELLED</span>
-              {% else %}
-                <span class="bg-yellow-100 text-yellow-700 text-xs font-semibold px-2 py-1 rounded-full">PENDING</span>
-              {% endif %}
-            </td>
-            <td class="py-3 px-4 text-sm relative">
-              {% if instance|can_withdraw %}
-                <button @click="
-                      showWithdrawSidebar = true; 
-                      withdrawLeaveId = '{{ instance.id }}';
-                      withdrawLeaveSubject = '{{ instance.subject|escapejs }}';
-                      withdrawLeaveDates = '{{ instance.start_date|date:'d M Y' }} to {{ instance.end_date|date:'d M Y' }}';
-                    "
-                    class="text-indigo-600 hover:text-indigo-800 font-medium flex items-center">
-                  <i class="fas fa-undo mr-1"></i> Withdraw
-                </button>
-              {% elif not instance.is_approved and not instance.is_rejected and not instance.is_cancelled and not instance.is_withdrawn and not instance.is_withdrawal_requested %}
-                <a href="{% url 'employe:cancel_leave' instance.id %}" 
-                   class="text-red-600 hover:text-red-800 font-medium"
-                   onclick="return confirm('Are you sure you want to cancel this leave request?')">
-                  Cancel
-                </a>
-              {% elif instance.is_withdrawal_requested %}
-                <span class="text-gray-400 italic">Processing...</span>
-              {% else %}
-                <span class="text-gray-400">No Actions</span>
-              {% endif %}
-            </td>
-          </tr>
-          {% empty %}
-          <tr>
-            <td colspan="9" class="py-8 text-center text-gray-500">
-              <i class="fas fa-inbox text-4xl mb-2 text-gray-300"></i>
-              <p>No leave requests found.</p>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+              </td>
+              <td class="py-3.5 px-4 whitespace-nowrap text-xs text-slate-600">{{ instance.start_date|date:"d M Y" }}</td>
+              <td class="py-3.5 px-4 whitespace-nowrap text-xs text-slate-600">{{ instance.end_date|date:"d M Y" }}</td>
+              {% include 'includes/leave_table_type_days_time_cells.html' with leave=instance td_class='py-3.5 px-4 whitespace-nowrap text-xs' %}
+              <td class="py-3.5 px-4 whitespace-nowrap text-xs">
+                {% if instance.file %}
+                  <a href="{{ instance.file.url }}" class="text-indigo-600 hover:underline font-medium"><i class="fas fa-file-download mr-1"></i>Download</a>
+                {% elif instance.attachment %}
+                  <a href="{{ instance.attachment.url }}" class="text-indigo-600 hover:underline font-medium"><i class="fas fa-file-download mr-1"></i>Download</a>
+                {% else %}
+                  <span class="text-slate-400">–</span>
+                {% endif %}
+              </td>
+              <td class="py-3.5 px-4 whitespace-nowrap status-col">
+                {% if instance.is_withdrawn %}
+                  <span class="bg-purple-50 text-purple-700 border border-purple-200 text-xs font-semibold px-2.5 py-1 rounded-full">WITHDRAWN</span>
+                {% elif instance.is_withdrawal_requested %}
+                  <span class="bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold px-2.5 py-1 rounded-full">WITHDRAWAL PENDING</span>
+                {% elif instance.is_approved %}
+                  <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-2.5 py-1 rounded-full">APPROVED</span>
+                {% elif instance.is_rejected %}
+                  <span class="bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold px-2.5 py-1 rounded-full">REJECTED</span>
+                {% elif instance.is_cancelled %}
+                  <span class="bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold px-2.5 py-1 rounded-full">CANCELLED</span>
+                {% else %}
+                  <span class="bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold px-2.5 py-1 rounded-full">PENDING</span>
+                {% endif %}
+              </td>
+              <td class="py-3.5 px-4 whitespace-nowrap text-right text-xs">
+                {% if instance|can_withdraw %}
+                  <button type="button" @click="
+                        showWithdrawSidebar = true;
+                        withdrawLeaveId = '{{ instance.id }}';
+                        withdrawLeaveSubject = '{{ instance.subject|escapejs }}';
+                        withdrawLeaveDates = '{{ instance.start_date|date:'d M Y' }} to {{ instance.end_date|date:'d M Y' }}';
+                      "
+                      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold transition">
+                    <i class="fas fa-undo"></i> Withdraw
+                  </button>
+                {% elif not instance.is_approved and not instance.is_rejected and not instance.is_cancelled and not instance.is_withdrawn and not instance.is_withdrawal_requested %}
+                  <a href="{% url 'employe:cancel_leave' instance.id %}"
+                     class="inline-flex items-center px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold transition"
+                     onclick="return confirm('Are you sure you want to cancel this leave request?')">
+                    Cancel
+                  </a>
+                {% elif instance.is_withdrawal_requested %}
+                  <span class="text-slate-400 italic">Processing...</span>
+                {% else %}
+                  <span class="text-slate-400">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="10" class="py-10 text-center text-slate-400">No leave requests found.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- MOBILE CARDS -->
-    <div class="block md:hidden space-y-4" id="mobileLeaveCards">
+    <!-- Mobile Cards -->
+    <div class="block md:hidden space-y-3" id="mobileLeaveCards">
       {% for instance in instances %}
-      <div class="bg-white border rounded-lg shadow p-4 mobile-card">
-        <div class="flex items-start justify-between mb-3">
-          <div class="flex items-center gap-3">
-            {% if instance.employe.image %}
-              <img src="{{ instance.employe.image.url }}" alt="" class="w-12 h-12 rounded-full object-cover">
-            {% else %}
-              <div class="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center">
-                <i class="fas fa-user text-gray-400"></i>
-              </div>
-            {% endif %}
-            <div>
-              <p class="font-semibold text-gray-900">{{ instance.employe.user.first_name }} {{ instance.employe.user.last_name }}</p>
-              <p class="text-xs text-gray-500 type-col">{{ instance|leave_type_name }}</p>
-              <p class="text-xs text-gray-500">{{ instance|leave_days_count }} · {{ instance|leave_session_time }}</p>
-            </div>
+      <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-4 space-y-3 mobile-card">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-bold text-slate-900 text-sm truncate">{{ instance.subject }}</p>
+            <p class="text-xs text-slate-500 type-col mt-0.5">{{ instance|leave_type_name }}</p>
+            <p class="text-xs text-slate-500">{{ instance|leave_days_count }} · {{ instance|leave_session_time }}</p>
           </div>
-          <div class="status-col">
+          <div class="status-col flex-shrink-0">
             {% if instance.is_withdrawn %}
-              <span class="bg-purple-100 text-purple-700 text-xs font-semibold px-2 py-1 rounded-full">WITHDRAWN</span>
+              <span class="bg-purple-50 text-purple-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">WITHDRAWN</span>
             {% elif instance.is_withdrawal_requested %}
-              <span class="bg-indigo-100 text-indigo-700 text-xs font-semibold px-2 py-1 rounded-full">WITHDRAWAL PENDING</span>
+              <span class="bg-indigo-50 text-indigo-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">WITHDRAWAL PENDING</span>
             {% elif instance.is_approved %}
-              <span class="bg-green-100 text-green-700 text-xs font-semibold px-2 py-1 rounded-full">APPROVED</span>
+              <span class="bg-emerald-50 text-emerald-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">APPROVED</span>
             {% elif instance.is_rejected %}
-              <span class="bg-red-100 text-red-700 text-xs font-semibold px-2 py-1 rounded-full">REJECTED</span>
+              <span class="bg-rose-50 text-rose-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">REJECTED</span>
             {% elif instance.is_cancelled %}
-              <span class="bg-gray-100 text-gray-700 text-xs font-semibold px-2 py-1 rounded-full">CANCELLED</span>
+              <span class="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">CANCELLED</span>
             {% else %}
-              <span class="bg-yellow-100 text-yellow-700 text-xs font-semibold px-2 py-1 rounded-full">PENDING</span>
+              <span class="bg-amber-50 text-amber-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">PENDING</span>
             {% endif %}
           </div>
         </div>
-        
-        <div class="space-y-2 text-sm">
-          <div class="flex justify-between">
-            <span class="text-gray-600 font-medium">Subject:</span>
-            <span class="text-gray-900 text-right">{{ instance.subject }}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-gray-600 font-medium">Reason:</span>
-            <div x-data="{ expanded: false }" class="inline-block text-right">
-                <div class="text-gray-900" x-show="!expanded">
-                    {{ instance.description|truncatechars:50|default:"-" }}
-                    {% if instance.description|length > 50 %}
-                        <button @click="expanded = true" class="text-blue-600 hover:underline ml-1 text-xs focus:outline-none">Read More</button>
-                    {% endif %}
-                </div>
-                <div class="text-gray-900" x-show="expanded" x-cloak>
-                    {{ instance.description }}
-                    <button @click="expanded = false" class="text-blue-600 hover:underline ml-1 text-xs focus:outline-none">Show Less</button>
-                </div>
-            </div>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-gray-600 font-medium">From:</span>
-            <span class="text-gray-900">{{ instance.start_date|date:"d M Y" }}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-gray-600 font-medium">To:</span>
-            <span class="text-gray-900">{{ instance.end_date|date:"d M Y" }}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-gray-600 font-medium">Days:</span>
-            <span class="text-gray-900 font-semibold">{{ instance|leave_days_count }}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-gray-600 font-medium">Time:</span>
-            <span class="text-gray-900">{{ instance|leave_session_time }}</span>
-          </div>
-          {% if instance.attachment %}
-          <div class="pt-2 border-t">
-            <a href="{{ instance.attachment.url }}" class="text-blue-600 hover:text-blue-800 underline text-sm flex items-center">
-              <i class="fas fa-file-download mr-2"></i>Download Attachment
-            </a>
-          </div>
-          {% endif %}
-          
-          {% if not instance.is_approved and not instance.is_rejected and not instance.is_cancelled %}
-          <div class="pt-2 border-t mt-2">
-            <a href="{% url 'employe:cancel_leave' instance.id %}" 
-               class="text-red-600 hover:text-red-800 font-medium flex items-center justify-center w-full py-2 bg-red-50 rounded-lg"
-               onclick="return confirm('Are you sure you want to cancel this leave request?')">
-              <i class="fas fa-times-circle mr-2"></i> Cancel Leave
-            </a>
-          </div>
-          {% elif instance|can_withdraw %}
-          <div class="pt-2 border-t mt-2">
-            <button @click="
-                      showWithdrawSidebar = true; 
-                      withdrawLeaveId = '{{ instance.id }}';
-                      withdrawLeaveSubject = '{{ instance.subject|escapejs }}';
-                      withdrawLeaveDates = '{{ instance.start_date|date:'d M Y' }} to {{ instance.end_date|date:'d M Y' }}';
-                    "
-               class="text-indigo-600 hover:text-indigo-800 font-medium flex items-center justify-center w-full py-2 bg-indigo-50 rounded-lg">
-              <i class="fas fa-undo mr-2"></i> Withdraw Leave
-            </button>
-          </div>
-          {% endif %}
+
+        <div class="bg-slate-50 rounded-xl p-3 text-xs space-y-1">
+          <div class="flex justify-between"><span class="text-slate-500">Dates</span><span class="font-medium text-slate-800">{{ instance.start_date|date:"d M Y" }} – {{ instance.end_date|date:"d M Y" }}</span></div>
+          {% if instance.description %}<p class="text-slate-600 pt-1 border-t border-slate-200/70">{{ instance.description }}</p>{% endif %}
         </div>
+
+        {% if instance|can_withdraw %}
+          <button type="button" @click="
+                    showWithdrawSidebar = true;
+                    withdrawLeaveId = '{{ instance.id }}';
+                    withdrawLeaveSubject = '{{ instance.subject|escapejs }}';
+                    withdrawLeaveDates = '{{ instance.start_date|date:'d M Y' }} to {{ instance.end_date|date:'d M Y' }}';
+                  "
+             class="w-full py-2 bg-indigo-50 text-indigo-700 font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5">
+            <i class="fas fa-undo"></i> Withdraw Leave
+          </button>
+        {% elif not instance.is_approved and not instance.is_rejected and not instance.is_cancelled and not instance.is_withdrawn and not instance.is_withdrawal_requested %}
+          <a href="{% url 'employe:cancel_leave' instance.id %}"
+             class="w-full py-2 bg-rose-50 text-rose-700 font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5"
+             onclick="return confirm('Are you sure you want to cancel this leave request?')">
+            <i class="fas fa-times-circle"></i> Cancel Leave
+          </a>
+        {% endif %}
       </div>
       {% empty %}
-      <div class="text-center py-12 text-gray-500 bg-white rounded-lg shadow">
-        <i class="fas fa-inbox text-5xl mb-3 text-gray-300"></i>
-        <p class="text-lg">No leave requests found.</p>
+      <div class="text-center py-10 text-slate-400 bg-white border border-slate-200 rounded-2xl shadow-sm">
+        <p class="text-sm">No leave requests found.</p>
       </div>
       {% endfor %}
     </div>
 
-  </div>
+    <!-- Withdrawal Drawer Overlay -->
+    <div x-show="showWithdrawSidebar" x-transition.opacity @click="showWithdrawSidebar = false"
+         class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40" x-cloak></div>
 
-  <!-- Withdrawal Sidebar Overlay -->
-  <div x-show="showWithdrawSidebar" 
-       x-transition:enter="transition ease-out duration-300"
-       x-transition:enter-start="opacity-0"
-       x-transition:enter-end="opacity-100"
-       x-transition:leave="transition ease-in duration-200"
-       x-transition:leave-start="opacity-100"
-       x-transition:leave-end="opacity-0"
-       @click="showWithdrawSidebar = false"
-       class="fixed inset-0 bg-black bg-opacity-40 backdrop-blur-sm z-40" x-cloak></div>
-
-  <!-- Withdrawal Sidebar Drawer -->
-  <div x-show="showWithdrawSidebar" 
-       x-transition:enter="transition ease-in-out duration-300 transform"
-       x-transition:enter-start="translate-x-full"
-       x-transition:enter-end="translate-x-0"
-       x-transition:leave="transition ease-in-out duration-300 transform"
-       x-transition:leave-start="translate-x-0"
-       x-transition:leave-end="translate-x-full"
-       class="fixed top-0 right-0 w-full sm:w-[450px] h-full bg-white shadow-2xl z-50 overflow-y-auto" x-cloak>
-    
-    <div class="p-6">
-      <div class="flex justify-between items-center mb-6 border-b pb-4">
+    <!-- Withdrawal Drawer -->
+    <div x-show="showWithdrawSidebar"
+         x-transition:enter="transition ease-in-out duration-300 transform"
+         x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+         x-transition:leave="transition ease-in-out duration-300 transform"
+         x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
+         class="fixed top-0 right-0 w-full sm:w-[440px] h-full bg-white shadow-2xl z-50 flex flex-col" x-cloak>
+      <div class="px-6 py-5 bg-slate-900 text-white flex items-center justify-between">
         <div>
-          <h2 class="text-xl font-bold text-gray-900">Withdrawal Request</h2>
-          <p class="text-sm text-gray-500 mt-1">Submit a request to withdraw your approved leave</p>
+          <h2 class="text-lg font-bold">Withdrawal Request</h2>
+          <p class="text-xs text-slate-400">Request to withdraw an approved leave</p>
         </div>
-        <button @click="showWithdrawSidebar = false" class="text-gray-400 hover:text-red-600 transition-colors text-2xl">&times;</button>
+        <button type="button" @click="showWithdrawSidebar = false" class="p-2 rounded-lg text-slate-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
 
-      <div class="mb-6 p-4 bg-indigo-50 border-l-4 border-indigo-500 rounded-r-lg">
-        <h3 class="text-sm font-semibold text-indigo-900 mb-1">Leave Details:</h3>
-        <p class="text-sm text-indigo-800 font-medium" x-text="withdrawLeaveSubject"></p>
-        <p class="text-xs text-indigo-600 mt-1" x-text="withdrawLeaveDates"></p>
+      <div class="p-6 overflow-y-auto flex-1">
+        <div class="mb-5 p-4 bg-indigo-50 border-l-4 border-indigo-500 rounded-r-xl">
+          <h3 class="text-xs font-bold uppercase text-indigo-900 mb-1">Leave Details</h3>
+          <p class="text-sm text-indigo-800 font-semibold" x-text="withdrawLeaveSubject"></p>
+          <p class="text-xs text-indigo-600 mt-0.5" x-text="withdrawLeaveDates"></p>
+        </div>
+
+        <form :action="'/leavelist/withdraw/' + withdrawLeaveId + '/'" method="post" class="space-y-4">
+          {% csrf_token %}
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Subject *</label>
+            <input type="text" name="subject" required placeholder="e.g., Change of plans"
+                   class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Reason for Withdrawal *</label>
+            <textarea name="reason" rows="5" required placeholder="Please explain why you are withdrawing this leave..."
+                      class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"></textarea>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3 pt-4 border-t border-slate-100">
+            <button type="button" @click="showWithdrawSidebar = false"
+                    class="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 font-semibold text-sm rounded-xl hover:bg-slate-200 transition">
+              Cancel
+            </button>
+            <button type="submit"
+                    class="flex-1 px-4 py-2.5 bg-rose-600 text-white font-semibold text-sm rounded-xl hover:bg-rose-700 shadow-sm transition">
+              Confirm Withdrawal
+            </button>
+          </div>
+        </form>
       </div>
-
-      <form :action="'/leavelist/withdraw/' + withdrawLeaveId + '/'" method="post">
-        {% csrf_token %}
-        
-        <div class="mb-5">
-          <label class="block text-sm font-semibold text-gray-700 mb-2">Subject</label>
-          <input type="text" name="subject" required
-                 placeholder="e.g., Change of plans, Personal reasons"
-                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
-        </div>
-
-        <div class="mb-6">
-          <label class="block text-sm font-semibold text-gray-700 mb-2">Reason for Withdrawal</label>
-          <textarea name="reason" rows="5" required
-                    placeholder="Please explain why you are withdrawing this leave request..."
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"></textarea>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-3 pt-4 border-t">
-          <button type="button" @click="showWithdrawSidebar = false"
-                  class="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200 transition-colors">
-            Cancel
-          </button>
-          <button type="submit"
-                  class="flex-1 px-4 py-2.5 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 shadow-md hover:shadow-lg transition-all">
-            Confirm Withdrawal
-          </button>
-        </div>
-      </form>
     </div>
-  </div>
-</section>
+  </section>
+</div>
 
-<!-- JS FILTERS -->
 <script>
-// Search filter
 document.getElementById("searchInput").addEventListener("keyup", function() {
   let filter = this.value.toLowerCase();
-  
-  // Filter desktop table
   document.querySelectorAll("#leaveTable tbody tr").forEach(row => {
     row.style.display = row.innerText.toLowerCase().includes(filter) ? "" : "none";
   });
-  
-  // Filter mobile cards
   document.querySelectorAll(".mobile-card").forEach(card => {
     card.style.display = card.innerText.toLowerCase().includes(filter) ? "" : "none";
   });
 });
 
-// Type filter
 document.getElementById("typeFilter").addEventListener("change", function() {
   let filter = this.value;
-  
-  // Filter desktop table
   document.querySelectorAll("#leaveTable tbody tr").forEach(row => {
     let type = row.querySelector(".type-col")?.innerText.trim();
     row.style.display = filter === "" || type === filter ? "" : "none";
   });
-  
-  // Filter mobile cards
   document.querySelectorAll(".mobile-card").forEach(card => {
     let type = card.querySelector(".type-col")?.innerText.trim();
     card.style.display = filter === "" || type === filter ? "" : "none";
   });
 });
 
-// Status filter
 document.getElementById("statusFilter").addEventListener("change", function() {
   let filter = this.value;
-  
-  // Filter desktop table
   document.querySelectorAll("#leaveTable tbody tr").forEach(row => {
     let status = row.querySelector(".status-col span")?.innerText.trim();
     row.style.display = filter === "" || status === filter ? "" : "none";
   });
-  
-  // Filter mobile cards
   document.querySelectorAll(".mobile-card").forEach(card => {
     let status = card.querySelector(".status-col span")?.innerText.trim();
     card.style.display = filter === "" || status === filter ? "" : "none";
   });
 });
 </script>
-
 {% endblock %}

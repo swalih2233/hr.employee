@@ -1,88 +1,83 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    {% load static %}
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+  {% load static %}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager Sign In - Mavendoer HR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'] } } } };
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
 </head>
-<body class="min-h-screen flex items-center justify-center bg-gray-100 pt-[50px] pb-[50px]">
+<body class="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased flex items-center justify-center p-4 sm:p-6">
 
-  <div class="flex bg-white rounded-lg shadow-lg w-full max-w-4xl overflow-hidden min-h-[600px] ">
-    <!-- Left Side: Image on top, blue bottom with text -->
-    <div class="hidden md:flex flex-col w-1/2 relative">
-      <!-- Top image fills the space above the blue bottom bar -->
-      <div class="flex-1 relative">
-        <img src="/media/images/Photo (3).png" alt="Team collaboration"
-             class="object-cover w-full h-full absolute inset-0" style="min-height:210px;" />
-        <!-- Overlay only if needed for dimming -->
-        <div class="absolute inset-0 bg-black opacity-30"></div>
+  <div class="w-full max-w-4xl bg-white border border-slate-200/80 rounded-3xl shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
+    <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-indigo-900 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+      <div class="relative z-10">
+        <img src="/media/images/Logo%20new.png" alt="Mavendoer" class="h-9 w-auto object-contain">
+        <span class="inline-flex items-center gap-1.5 mt-8 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-indigo-200">
+          <i class="fas fa-user-tie text-[10px]"></i> Manager Portal
+        </span>
+        <h1 class="mt-4 text-2xl sm:text-3xl font-extrabold leading-tight">Lead your team effortlessly</h1>
+        <p class="mt-3 text-sm text-slate-300 leading-relaxed">Sign in to review team leave requests, track balances, and manage your department.</p>
       </div>
-      <!-- Bottom blue area with text -->
-      <div class="bg-[#162032] p-8">
-        <h2 class="text-3xl font-bold text-white mb-4">Welcome to Mavendoer Employee Website</h2>
-        <p class="text-gray-200">Customized especially for the Mavendoer team</p>
+      <div class="relative z-10 mt-8 pt-6 border-t border-white/10 hidden md:flex items-center gap-6 text-xs text-slate-300">
+        <div class="flex items-center gap-2"><i class="fas fa-users text-indigo-300"></i> Team Overview</div>
+        <div class="flex items-center gap-2"><i class="fas fa-check-circle text-indigo-300"></i> Fast Approvals</div>
       </div>
     </div>
 
-    <!-- Right Side: Login Form and arrow graphic -->
-    <div class="flex flex-col justify-center w-full md:w-1/2 px-8 py-12 relative">
-      <!-- Arrow/curve graphic above form (SVG) -->
-      <div class="absolute -left-16 -top-8 hidden md:block">
-        <svg width="50" height="50" fill="none" viewBox="0 0 50 50">
-          <path d="M0,50 Q30,0 50,20" stroke="#d1d5db" stroke-width="2" fill="none"/>
-        </svg>
+    <div class="p-6 sm:p-10 flex flex-col justify-center">
+      <div class="mb-6">
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Manager Login</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">Enter your Manager ID, email, and password</p>
       </div>
-      <h2 class="text-2xl font-semibold text-center text-gray-900 mb-6">Manager Login</h2>
-      <form action="" method="post">
+
+      {% if messages %}
+      <div class="mb-5 space-y-2">
+        {% for message in messages %}
+          <div class="px-4 py-3 rounded-xl text-xs sm:text-sm font-medium border bg-rose-50 border-rose-200 text-rose-700">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <form action="" method="post" class="space-y-4">
         {% csrf_token %}
-        <div class="mb-6">
-          <label for="manager_id" class="sr-only">Manager ID</label>
-          <input type="text" id="manager_id" placeholder="Manager ID" name="manager_id" 
-            class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400" required>
+        <div>
+          <label for="manager_id" class="block text-xs font-semibold text-slate-700 mb-1.5">Manager ID</label>
+          <input type="text" id="manager_id" name="manager_id" placeholder="Manager ID" required
+                 class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
         </div>
-        <div class="mb-6">
-          <label for="email" class="sr-only">Email</label>
-          <input type="email" id="email" placeholder="Email address" name="email" 
-            class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400" required>
+        <div>
+          <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email Address</label>
+          <input type="email" id="email" name="email" placeholder="name@mavendoer.com" required
+                 class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
         </div>
-        <div class="mb-6 relative">
-          <label for="password" class="sr-only">Password</label>
-          <input type="password" id="password" placeholder="Password" name="password"
-            class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400 pr-10" required>
+        <div>
+          <label for="password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+          <input type="password" id="password" name="password" placeholder="Password" required
+                 class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
         </div>
-        <div class="mb-6 flex items-center justify-between">
-          <label class="flex items-center text-sm text-gray-600">
-            <input type="checkbox" id="show-password" class="mr-2">
-            Remember Me
+        <div class="flex items-center justify-between text-xs sm:text-sm">
+          <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer">
+            <input type="checkbox" id="show-password" class="rounded border-slate-300 text-indigo-600"> Show password
           </label>
-          <a href="{% url 'managers:forget_password' %}" class="text-sm text-gray-900 hover:underline">Reset Password?</a>
+          <a href="{% url 'managers:forget_password' %}" class="font-semibold text-indigo-600 hover:text-indigo-800">Reset Password?</a>
         </div>
-        <div class="mb-6">
-          <button type="submit" id="login-btn" class="w-full p-3 text-white bg-gray-900 rounded-lg hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400 disabled:opacity-50">Login</button>
-        </div>
-        {% if messages %}
-        <div class="text-center text-red-600 mt-4">
-          {% for message in messages %}
-            <p class="mb-2">{{ message }}</p>
-          {% endfor %}
-        </div>
-        {% endif %}
+        <button type="submit" id="login-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-sm transition">Sign In</button>
       </form>
     </div>
   </div>
 
-  <!-- Show/Hide Password Script -->
   <script>
     document.getElementById('show-password').addEventListener('change', function() {
-      var pw = document.getElementById('password');
-      pw.type = this.checked ? 'text' : 'password';
+      document.getElementById('password').type = this.checked ? 'text' : 'password';
     });
   </script>
 </body>
 </html>
-

@@ -1,226 +1,155 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  {% load static %}
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manager Dashboard</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-</head>
-<body class="bg-gray-50">
+{% extends "base/base.html" %}
+{% load static %}
 
-<div class="flex h-screen">
-  <!-- Add Alpine.js for dropdown functionality -->
-  <script src="https://unpkg.com/alpinejs" defer></script>
+{% block container %}
+<div class="min-h-screen bg-slate-50">
+  {% include 'includes/portal-nav.html' %}
 
-  <!-- Main Content -->
-  <div class="flex-1 overflow-y-auto">
-    
-    <!-- Header -->
-    <header class="flex items-center justify-between px-4 md:px-8 py-5 border-b bg-white shadow-sm">
-      <!-- Logo -->
-     <div class="flex items-center space-x-4">
-    <a href="{% if is_employee_supervisor_view %}{% url 'employe:details' %}{% else %}{% url 'managers:manager_dashboard' %}{% endif %}" class="flex items-center">
-        <img src="/static/images/Black Transparent Mavendeor .png"
-             alt="Logo"
-             class="h-10 md:h-[70px] w-auto object-contain">
-    </a>
-   
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div>
+      <a href="{{ back_url|default:'/managers/manager-dashboard/' }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition">
+        <i class="fas fa-arrow-left text-xs"></i> Back
+      </a>
     </div>
-      
-      <div class="flex items-center space-x-2 md:space-x-5">
-        <!-- Search -->
-        <input type="text" placeholder="Search…" 
-               class="hidden md:block px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
 
-        <!-- Notification -->
-        <a href="{% if is_employee_supervisor_view %}{% url 'employe:subordinate_leave_requests' %}{% else %}{% url 'managers:leavelist' %}{% endif %}" class="relative p-2 text-gray-500 hover:bg-gray-100 rounded-full">
-            <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
-            {% if notification_count > 0 %}
-            <span class="absolute top-0 right-0 block h-4 w-4 md:h-5 md:w-5 text-xs bg-red-500 text-white rounded-full flex items-center justify-center">{{ notification_count }}</span>
-            {% endif %}
-        </a>
+    <!-- Tabs Card -->
+    <div class="bg-white border border-slate-200/80 shadow-sm rounded-2xl overflow-hidden">
+      <nav class="flex items-center gap-2 px-4 sm:px-6 pt-3 border-b border-slate-200 overflow-x-auto text-xs sm:text-sm font-semibold">
+        <button type="button" class="tab-btn px-4 py-3 text-indigo-600 border-b-2 border-indigo-600 whitespace-nowrap" data-tab="general">
+          <i class="fas fa-user mr-1.5"></i>General
+        </button>
+        <button type="button" class="tab-btn px-4 py-3 text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap" data-tab="schedule">
+          <i class="fas fa-clock mr-1.5"></i>Work Schedule
+        </button>
+        <button type="button" class="tab-btn px-4 py-3 text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap" data-tab="bank">
+          <i class="fas fa-building-columns mr-1.5"></i>Bank &amp; Benefits
+        </button>
+      </nav>
 
-        <!-- Profile Image — shows only logged-in user's image -->
-        <div x-data="{ open: false }" class="relative">
-          <button @click="open = !open" class="flex items-center focus:outline-none">
-            <img src="{% if profile.image %}{{ profile.image.url }}{% else %}{% static 'images/1.png' %}{% endif %}" class="w-7 h-7 md:w-8 md:h-8 rounded-full" alt="Profile">
-          </button>
-          <div x-show="open" @click.away="open = false" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-20" style="display: none;">
-            <a href="{% if is_employee_supervisor_view %}{% url 'employe:logout' %}{% else %}{% url 'managers:logout' %}{% endif %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Sign Out</a>
-          </div>
-        </div>
-      </div>
-    </header>
-<div class="bg-gray-50 min-h-screen">
-
-  <div class="px-4 lg:px-12 py-10">
-    <div class="mb-6">
-        <a href="{{ back_url|default:'/managers/manager-dashboard/' }}" class="text-indigo-600 hover:text-indigo-800 flex items-center">
-            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-            </svg>
-            Back
-        </a>
-    </div>
-    <!-- Main Content -->
-    <div class="flex-1">
-      <!-- Tabs -->
-      <div class="bg-white shadow rounded-xl mb-6">
-        <nav class="flex space-x-8 text-sm font-medium border-b border-gray-200 px-6">
-          <button class="tab-btn py-3 text-indigo-600 border-b-2 border-indigo-600" data-tab="general">General</button>
-          <button class="tab-btn py-3 hover:text-indigo-600" data-tab="schedule">Work Schedule</button>
-          <button class="tab-btn py-3 hover:text-indigo-600" data-tab="bank">Bank & Benefits</button>
-        </nav>
-      
       <!-- General Tab -->
-      <div id="general" class="tab-content p-6 space-y-6">
-        <!-- Personal Info -->
-        <div class="bg-white shadow rounded-xl p-6 relative">
+      <div id="general" class="tab-content p-4 sm:p-6 space-y-5">
+        <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 relative">
           {% if not is_employee_view and not is_manager_view_by_founder %}
-          <a href="{% url 'managers:edit_profile' %}" class="absolute top-4 right-4 text-gray-500 hover:text-indigo-600">
-            <i class="fas fa-pencil-alt"></i>
+          <a href="{% url 'managers:edit_profile' %}" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 flex items-center justify-center">
+            <i class="fas fa-pencil-alt text-xs"></i>
           </a>
           {% endif %}
-          
-          <div class="flex flex-col md:flex-row gap-8">
-            <!-- Left Side: Profile Image -->
-            <div class="w-full md:w-[300px] flex-shrink-0">
-              <img src="{% if manager.image %}{{ manager.image.url }}{% else %}{% static 'images/1.png' %}{% endif %}" 
-                   alt="Profile Image" 
-                   class="w-[300px] h-[400px] object-cover rounded-lg shadow-md mx-auto md:mx-0">
+
+          <div class="flex flex-col md:flex-row gap-6 items-center md:items-start">
+            <div class="flex-shrink-0">
+              {% if manager.image %}
+                <img src="{{ manager.image.url }}" alt="{{ manager.user.get_full_name }}"
+                     class="w-28 h-28 sm:w-36 sm:h-36 object-cover rounded-2xl shadow-md border border-slate-200">
+              {% else %}
+                <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl bg-indigo-600 text-white text-3xl font-bold flex items-center justify-center shadow-md">
+                  {{ manager.user.first_name|first|upper }}{{ manager.user.last_name|first|upper|default:'' }}
+                </div>
+              {% endif %}
             </div>
 
-            <!-- Right Side: Personal Details -->
-            <div class="flex-1">
-              <h3 class="font-semibold text-lg mb-4">Personal Info</h3>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <p><strong>Employee ID:</strong> 
-                  {% if is_employee_view %}
-                    {{ manager.employe_id|default:'N/A' }}
-                  {% else %}
-                    {{ manager.manager_id|default:'N/A' }}
-                  {% endif %}
-                </p>
-                <p><strong>Join Date:</strong> {{ manager.date_of_joining|default:'N/A' }}</p>
-                <p><strong>First Name:</strong> {{ manager.user.first_name }}</p>
-                <p><strong>Last Name:</strong> {{ manager.user.last_name }}</p>
-                <p><strong>Gender:</strong> {{ manager.user.gender }}</p>
-                <p><strong>Date of Birth:</strong> {{ manager.user.date_of_birth }}</p>
-                <p><strong>Email:</strong> {{ manager.user.email }}</p>
-                <p><strong>Phone Number:</strong> {{ manager.user.phone_number }}</p>
+            <div class="flex-1 w-full">
+              <h2 class="font-bold text-base sm:text-lg text-slate-900 mb-4">Personal Info</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs sm:text-sm">
+                <div>
+                  <p class="text-slate-400 text-xs">{% if is_employee_view %}Employee ID{% else %}Manager ID{% endif %}</p>
+                  <p class="font-semibold font-mono text-slate-900 mt-0.5">{% if is_employee_view %}{{ manager.employe_id|default:'N/A' }}{% else %}{{ manager.manager_id|default:'N/A' }}{% endif %}</p>
+                </div>
+                <div><p class="text-slate-400 text-xs">Join Date</p><p class="font-medium text-slate-800 mt-0.5">{{ manager.date_of_joining|date:"d M Y"|default:'N/A' }}</p></div>
+                <div><p class="text-slate-400 text-xs">First Name</p><p class="font-semibold text-slate-900 mt-0.5">{{ manager.user.first_name|default:'—' }}</p></div>
+                <div><p class="text-slate-400 text-xs">Last Name</p><p class="font-semibold text-slate-900 mt-0.5">{{ manager.user.last_name|default:'—' }}</p></div>
+                <div><p class="text-slate-400 text-xs">Gender</p><p class="font-medium text-slate-800 mt-0.5">{{ manager.user.get_gender_display|default:manager.user.gender|default:'—' }}</p></div>
+                <div><p class="text-slate-400 text-xs">Date of Birth</p><p class="font-medium text-slate-800 mt-0.5">{{ manager.user.date_of_birth|date:"d M Y"|default:'—' }}</p></div>
+                <div><p class="text-slate-400 text-xs">Email</p><p class="font-medium text-slate-800 mt-0.5 break-all">{{ manager.user.email }}</p></div>
+                <div><p class="text-slate-400 text-xs">Phone Number</p><p class="font-medium text-slate-800 mt-0.5">{{ manager.user.phone_number|default:'—' }}</p></div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Address -->
-        <div class="bg-white shadow rounded-xl p-6 relative">
+        <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 relative">
           {% if not is_employee_view and not is_manager_view_by_founder %}
-          <a href="{% url 'managers:edit_profile' %}" class="absolute top-4 right-4 text-gray-500 hover:text-indigo-600">
-            <i class="fas fa-pencil-alt"></i>
+          <a href="{% url 'managers:edit_profile' %}" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 flex items-center justify-center">
+            <i class="fas fa-pencil-alt text-xs"></i>
           </a>
           {% endif %}
-          <h3 class="font-semibold text-lg mb-4">Address</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <p><strong>Permanent Address:</strong> 
-              {% if is_employee_view %}
-                {{ address.permanent_address|default:'N/A' }}
-              {% else %}
-                {{ address.Permanent_address|default:'N/A' }}
-              {% endif %}
-            </p>
-            <p><strong>City:</strong> {{ address.city }}</p>
-            <p><strong>State:</strong> {{ address.state }}</p>
-            <p><strong>Country:</strong> {{ address.country }}</p>
-            <p><strong>Pincode:</strong> {{ address.pincode }}</p>
+          <h3 class="font-bold text-base text-slate-900 mb-4">Address</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm">
+            <div class="sm:col-span-2 lg:col-span-4">
+              <p class="text-slate-400 text-xs">Permanent Address</p>
+              <p class="font-medium text-slate-800 mt-0.5">{% if is_employee_view %}{{ address.permanent_address|default:'N/A' }}{% else %}{{ address.Permanent_address|default:'N/A' }}{% endif %}</p>
+            </div>
+            <div><p class="text-slate-400 text-xs">City</p><p class="font-medium text-slate-800 mt-0.5">{{ address.city|default:'—' }}</p></div>
+            <div><p class="text-slate-400 text-xs">Country</p><p class="font-medium text-slate-800 mt-0.5">{{ address.country|default:'—' }}</p></div>
+            <div><p class="text-slate-400 text-xs">Pincode</p><p class="font-medium text-slate-800 mt-0.5">{{ address.pincode|default:'—' }}</p></div>
           </div>
         </div>
 
-        <!-- Emergency Contact -->
-        <div class="bg-white shadow rounded-xl p-6 relative">
+        <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 relative">
           {% if not is_employee_view and not is_manager_view_by_founder %}
-          <a href="{% url 'managers:edit_profile' %}" class="absolute top-4 right-4 text-gray-500 hover:text-indigo-600">
-            <i class="fas fa-pencil-alt"></i>
+          <a href="{% url 'managers:edit_profile' %}" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 flex items-center justify-center">
+            <i class="fas fa-pencil-alt text-xs"></i>
           </a>
           {% endif %}
-          <h3 class="font-semibold text-lg mb-4">Emergency Contact</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <p><strong>Contact Name:</strong> {{ contact.contact_name }}</p>
-            <p><strong>Relationship:</strong> {{ contact.relationship }}</p>
-            <p><strong>Contact Number:</strong> {{ contact.contact_number }}</p>
-            <p><strong>Contact Address:</strong> 
-              {% if is_employee_view %}
-                {{ contact.permanent_address|default:'N/A' }}
-              {% else %}
-                {{ contact.Permanent_address|default:'N/A' }}
-              {% endif %}
-            </p>
+          <h3 class="font-bold text-base text-slate-900 mb-4">Emergency Contact</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+            <div><p class="text-slate-400 text-xs">Contact Name</p><p class="font-medium text-slate-800 mt-0.5">{{ contact.contact_name|default:'—' }}</p></div>
+            <div><p class="text-slate-400 text-xs">Relationship</p><p class="font-medium text-slate-800 mt-0.5">{{ contact.relationship|default:'—' }}</p></div>
+            <div><p class="text-slate-400 text-xs">Contact Number</p><p class="font-medium text-slate-800 mt-0.5">{{ contact.contact_number|default:'—' }}</p></div>
+            <div><p class="text-slate-400 text-xs">Contact Address</p><p class="font-medium text-slate-800 mt-0.5">{% if is_employee_view %}{{ contact.permanent_address|default:'N/A' }}{% else %}{{ contact.Permanent_address|default:'N/A' }}{% endif %}</p></div>
           </div>
         </div>
       </div>
 
       <!-- Work Schedule -->
-      <div id="schedule" class="tab-content hidden p-6">
-        <div class="bg-white shadow rounded-xl p-6 relative">
+      <div id="schedule" class="tab-content hidden p-4 sm:p-6">
+        <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 relative">
           {% if not is_employee_view and not is_manager_view_by_founder %}
-          <a href="{% url 'managers:edit_profile' %}" class="absolute top-4 right-4 text-gray-500 hover:text-indigo-600">
-            <i class="fas fa-pencil-alt"></i>
+          <a href="{% url 'managers:edit_profile' %}" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 flex items-center justify-center">
+            <i class="fas fa-pencil-alt text-xs"></i>
           </a>
           {% endif %}
-          <h3 class="font-semibold text-lg mb-4">Work Schedule</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <p><strong>Start Time:</strong> {{ workschedule.start_time }}</p>
-            <p><strong>End Time:</strong> {{ workschedule.end_time }}</p>
-            <p><strong>Work Type:</strong> {{ manager.employment_Type|default:'N/A' }}</p>
+          <h3 class="font-bold text-base text-slate-900 mb-4">Work Schedule</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+            <div><p class="text-slate-400 text-xs">Start Time</p><p class="font-semibold text-slate-900 mt-0.5">{{ workschedule.start_time|default:'—' }}</p></div>
+            <div><p class="text-slate-400 text-xs">End Time</p><p class="font-semibold text-slate-900 mt-0.5">{{ workschedule.end_time|default:'—' }}</p></div>
+            <div><p class="text-slate-400 text-xs">Work Type</p><p class="font-semibold text-slate-900 mt-0.5">{{ manager.employment_Type|default:'N/A' }}</p></div>
           </div>
         </div>
       </div>
 
       <!-- Bank & Benefits -->
-      <div id="bank" class="tab-content hidden p-6">
-        <div class="bg-white shadow rounded-xl p-6 relative">
+      <div id="bank" class="tab-content hidden p-4 sm:p-6">
+        <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 relative">
           {% if not is_employee_view and not is_manager_view_by_founder %}
-          <a href="{% url 'managers:edit_profile' %}" class="absolute top-4 right-4 text-gray-500 hover:text-indigo-600">
-            <i class="fas fa-pencil-alt"></i>
+          <a href="{% url 'managers:edit_profile' %}" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 flex items-center justify-center">
+            <i class="fas fa-pencil-alt text-xs"></i>
           </a>
           {% endif %}
-          <h3 class="font-semibold text-lg mb-4">Bank & Benefits</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <p><strong>Bank Name:</strong> {{ benefits.bank_name }}</p>
-            <p><strong>Account Number:</strong> {{ benefits.account_number }}</p>
-            <p><strong>Branch Name:</strong> {{ benefits.branch_name }}</p>
-            <p><strong>IFSC Code:</strong> {{ benefits.ifsc_code }}</p>
+          <h3 class="font-bold text-base text-slate-900 mb-4">Bank &amp; Benefits</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+            <div><p class="text-slate-400 text-xs">Bank Name</p><p class="font-medium text-slate-800 mt-0.5">{{ benefits.bank_name|default:'—' }}</p></div>
+            <div><p class="text-slate-400 text-xs">Account Number</p><p class="font-medium text-slate-800 mt-0.5">{{ benefits.account_number|default:'—' }}</p></div>
+            <div><p class="text-slate-400 text-xs">Branch Name</p><p class="font-medium text-slate-800 mt-0.5">{{ benefits.branch_name|default:'—' }}</p></div>
+            <div><p class="text-slate-400 text-xs">IFSC Code</p><p class="font-medium text-slate-800 mt-0.5">{{ benefits.ifsc_code|default:'—' }}</p></div>
           </div>
         </div>
       </div>
-
     </div>
-  </div>
+  </main>
 </div>
-</div>
-
 
 <script>
-// Tabs toggle
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => {
-      b.classList.remove('text-indigo-600','border-b-2','border-indigo-600');
-      b.classList.add('hover:text-indigo-600');
+      b.classList.remove('text-indigo-600', 'border-indigo-600');
+      b.classList.add('text-slate-500', 'border-transparent');
     });
-    btn.classList.add('text-indigo-600','border-b-2','border-indigo-600');
-
+    btn.classList.remove('text-slate-500', 'border-transparent');
+    btn.classList.add('text-indigo-600', 'border-indigo-600');
     document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
     document.getElementById(btn.dataset.tab).classList.remove('hidden');
   });
 });
 </script>
-
-</body>
-</html>
+{% endblock %}

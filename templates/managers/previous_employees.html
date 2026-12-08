@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static leave_filters %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Previous Employees - Leave Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdn.jsdelivr.net/gh/alpinejs/alpine@v2.x.x/dist/alpine.min.js" defer></script>
+    <style>[x-cloak] { display: none !important; }</style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased overflow-x-hidden" x-data="{ sidebarOpen: false, search: '', expandedId: null }" x-cloak>
+
+<!-- Navbar -->
+<header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <a href="{% url 'managers:founder_dashboard' %}" class="flex items-center">
+            <img src="/media/images/Logo%20new.png" alt="Mavendoer" class="h-8 sm:h-9 w-auto object-contain">
+        </a>
+
+        <button class="md:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800" @click="sidebarOpen = true">
+            <i class="fa fa-bars text-lg"></i>
+        </button>
+
+        <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
+            <a href="{% url 'managers:founder_dashboard' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Dashboard</a>
+            <a href="{% url 'managers:holidays_list' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Holidays</a>
+            <a href="{% url 'managers:employees_list' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Employees</a>
+            <a href="{% url 'managers:previous_employees' %}" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-semibold">Previous Employees</a>
+            <a href="{% url 'managers:all_leave_history' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Leave Management</a>
+            <a href="{% url 'managers:logout' %}" class="px-3 py-1.5 rounded-lg text-rose-300 hover:bg-rose-500/10 transition ml-2">Sign Out</a>
+        </nav>
+    </div>
+</header>
+
+<!-- Mobile Drawer -->
+<div x-show="sidebarOpen" x-transition.opacity @click="sidebarOpen = false" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 md:hidden"></div>
+<aside x-show="sidebarOpen"
+       x-transition:enter="transition transform duration-300"
+       x-transition:enter-start="translate-x-full"
+       x-transition:enter-end="translate-x-0"
+       x-transition:leave="transition transform duration-300"
+       x-transition:leave-start="translate-x-0"
+       x-transition:leave-end="translate-x-full"
+       class="fixed top-0 right-0 w-72 max-w-[85vw] h-full bg-slate-900 text-white p-5 z-50 md:hidden overflow-y-auto shadow-2xl">
+    <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <img src="/media/images/Logo%20new.png" alt="Mavendoer" class="h-7 w-auto object-contain">
+        <button class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" @click="sidebarOpen = false">
+            <i class="fa fa-times text-lg"></i>
+        </button>
+    </div>
+    <nav class="mt-4 flex flex-col space-y-1 text-sm font-medium">
+        <a href="{% url 'managers:founder_dashboard' %}" class="px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">Dashboard</a>
+        <a href="{% url 'managers:holidays_list' %}" class="px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">Holidays</a>
+        <a href="{% url 'managers:employees_list' %}" class="px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">Employees</a>
+        <a href="{% url 'managers:previous_employees' %}" class="px-3 py-2.5 rounded-xl bg-slate-800 text-white font-semibold">Previous Employees</a>
+        <a href="{% url 'managers:all_leave_history' %}" class="px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">Leave Management</a>
+        <a href="{% url 'managers:logout' %}" class="px-3 py-2.5 rounded-xl text-rose-300 hover:bg-rose-500/10 mt-4">Sign Out</a>
+    </nav>
+</aside>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div>
+        <a href="{% url 'managers:founder_dashboard' %}" class="text-indigo-600 hover:text-indigo-800 text-sm font-semibold inline-flex items-center gap-1.5">
+            <i class="fas fa-arrow-left text-xs"></i>
+            Back to Dashboard
+        </a>
+    </div>
+
+    <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Previous Employees</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                Former employees and managers who have left the company ({{ previous_count }})
+            </p>
+        </div>
+        <div class="w-full sm:w-80">
+            <input type="text"
+                   x-model="search"
+                   placeholder="Search by name, email, ID, role..."
+                   class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+        </div>
+    </section>
+
+    <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm text-left text-gray-700">
+                <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+                    <tr>
+                        <th class="px-6 py-3">Name &amp; Role</th>
+                        <th class="px-6 py-3">Personal &amp; Contact</th>
+                        <th class="px-6 py-3">Employment Info</th>
+                        <th class="px-6 py-3">Leave Summary</th>
+                        <th class="px-6 py-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for item in previous_staff %}
+                    <tr class="hover:bg-gray-50"
+                        x-show="!search || '{{ item.full_name|escapejs }} {{ item.user.email|escapejs }} {{ item.id_code|default:''|escapejs }} {{ item.department|default:''|escapejs }} {{ item.role_label|escapejs }}'.toLowerCase().includes(search.toLowerCase())">
+                        <!-- Name & Role -->
+                        <td class="px-6 py-4 align-top">
+                            <div class="flex items-center gap-3">
+                                {% if item.image_url %}
+                                    <img src="{{ item.image_url }}" alt="{{ item.full_name }}" class="h-10 w-10 rounded-full object-cover flex-shrink-0">
+                                {% else %}
+                                    <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-xs font-semibold text-gray-600 flex-shrink-0">
+                                        {{ item.initials }}
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <a href="{{ item.detail_url }}" class="font-semibold text-gray-900 hover:text-indigo-600 hover:underline">
+                                        {{ item.full_name }}
+                                    </a>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full {% if item.is_manager %}bg-indigo-100 text-indigo-700{% else %}bg-gray-100 text-gray-700{% endif %}">
+                                            {{ item.role_label }}
+                                        </span>
+                                        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-red-100 text-red-700">
+                                            Former
+                                        </span>
+                                    </div>
+                                    <div class="text-xs text-gray-500 mt-1">ID: {{ item.id_code|default:"N/A" }}</div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Personal & Contact -->
+                        <td class="px-6 py-4 align-top text-xs space-y-1">
+                            <p><span class="font-medium text-gray-700">Email:</span> {{ item.user.email }}</p>
+                            <p><span class="font-medium text-gray-700">Phone:</span> {{ item.user.phone_number|default:"N/A" }}</p>
+                            <p><span class="font-medium text-gray-700">Gender:</span> {{ item.user.get_gender_display|default:"N/A" }}</p>
+                            <p><span class="font-medium text-gray-700">DOB:</span> {{ item.user.date_of_birth|date:"d M Y"|default:"N/A" }}</p>
+                            {% if item.address %}
+                                <p><span class="font-medium text-gray-700">Location:</span> {{ item.address.city|default:"" }}{% if item.address.city and item.address.country %}, {% endif %}{{ item.address.country|default:"" }}</p>
+                            {% endif %}
+                        </td>
+
+                        <!-- Employment Info -->
+                        <td class="px-6 py-4 align-top text-xs space-y-1">
+                            <p><span class="font-medium text-gray-700">Department:</span> {{ item.department|default:"-" }}</p>
+                            <p><span class="font-medium text-gray-700">Designation:</span> {{ item.designation|default:"-" }}</p>
+                            <p><span class="font-medium text-gray-700">Manager:</span> {{ item.manager_name|default:"-" }}</p>
+                            <p><span class="font-medium text-gray-700">Joined:</span> {{ item.date_of_joining|date:"d M Y"|default:"N/A" }}</p>
+                            <p><span class="font-medium text-gray-700">Left On:</span> {{ item.left_date|date:"d M Y"|default:"N/A" }}</p>
+                        </td>
+
+                        <!-- Leave Summary -->
+                        <td class="px-6 py-4 align-top text-xs space-y-1">
+                            <p><span class="font-medium text-gray-700">Annual:</span> {{ item.annual_taken|leave_amount }} taken / {{ item.total_annual|leave_amount }} total ({{ item.annual_available|leave_amount }} left)</p>
+                            <p><span class="font-medium text-gray-700">Medical:</span> {{ item.medical_taken|leave_amount }} taken / {{ item.total_medical|leave_amount }} total ({{ item.medical_available|leave_amount }} left)</p>
+                            <p><span class="font-medium text-gray-700">Carry Forward:</span> {{ item.cf_taken|leave_amount }} taken / {{ item.cf_granted|leave_amount }} granted</p>
+                            <p><span class="font-medium text-gray-700">Requests:</span> {{ item.total_requests }} total ({{ item.approved_requests }} approved)</p>
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="px-6 py-4 align-top whitespace-nowrap">
+                            <div class="flex flex-col gap-2 text-xs font-medium">
+                                <a href="{{ item.detail_url }}"
+                                   class="inline-flex items-center justify-center px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md">
+                                    <i class="fa fa-calendar-alt mr-1.5"></i> Leave Details
+                                </a>
+                                <a href="{{ item.profile_url }}"
+                                   class="inline-flex items-center justify-center px-3 py-1.5 border border-gray-300 hover:bg-gray-100 text-gray-700 rounded-md">
+                                    <i class="fa fa-user mr-1.5"></i> Personal Profile
+                                </a>
+                                <button type="button"
+                                        @click="expandedId = (expandedId === {{ forloop.counter }} ? null : {{ forloop.counter }})"
+                                        class="inline-flex items-center justify-center px-3 py-1.5 border border-indigo-200 text-indigo-700 hover:bg-indigo-50 rounded-md">
+                                    <i class="fa fa-list mr-1.5"></i>
+                                    <span x-text="expandedId === {{ forloop.counter }} ? 'Hide Leave Log' : 'Quick Leave Log'"></span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <!-- Expandable Leave History + Contact Details Row -->
+                    <tr x-show="expandedId === {{ forloop.counter }}" x-cloak class="bg-gray-50">
+                        <td colspan="5" class="px-6 py-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 text-xs bg-white p-4 rounded-lg border border-gray-200">
+                                <div>
+                                    <h4 class="font-semibold text-gray-800 mb-2">Personal &amp; Address Details</h4>
+                                    <p><span class="font-medium">Work Location:</span> {{ item.work_location|default:"N/A" }}</p>
+                                    <p><span class="font-medium">Employment Type:</span> {{ item.employment_type|default:"N/A" }}</p>
+                                    <p><span class="font-medium">Address:</span> {{ item.address_text|default:"N/A" }}</p>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-gray-800 mb-2">Emergency Contact</h4>
+                                    <p><span class="font-medium">Contact Name:</span> {{ item.contact.contact_name|default:"N/A" }}</p>
+                                    <p><span class="font-medium">Relationship:</span> {{ item.contact.relationship|default:"N/A" }}</p>
+                                    <p><span class="font-medium">Contact Number:</span> {{ item.contact.contact_number|default:"N/A" }}</p>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                                <div class="px-4 py-2.5 bg-gray-100 border-b border-gray-200 font-semibold text-xs text-gray-700">
+                                    Leave History ({{ item.total_requests }})
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full text-xs text-left">
+                                        <thead class="bg-gray-50 text-gray-500 uppercase">
+                                            <tr>
+                                                <th class="px-4 py-2">Subject</th>
+                                                <th class="px-4 py-2">Type</th>
+                                                <th class="px-4 py-2">Dates</th>
+                                                <th class="px-4 py-2">Days</th>
+                                                <th class="px-4 py-2">Time</th>
+                                                <th class="px-4 py-2">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-200">
+                                            {% for lr in item.leave_history %}
+                                            <tr>
+                                                <td class="px-4 py-2 font-medium text-gray-900">{{ lr.subject }}</td>
+                                                <td class="px-4 py-2">{{ lr.get_leave_type_display }}</td>
+                                                <td class="px-4 py-2">{{ lr.start_date|date:"d M Y" }} - {{ lr.end_date|date:"d M Y" }}</td>
+                                                <td class="px-4 py-2">{{ lr|leave_days_count }}</td>
+                                                <td class="px-4 py-2">{{ lr|leave_session_time }}</td>
+                                                <td class="px-4 py-2">
+                                                    {% if lr.is_withdrawn %}
+                                                        <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-semibold">Withdrawn</span>
+                                                    {% elif lr.status == 'Approved' or lr.is_approved %}
+                                                        <span class="px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-semibold">Approved</span>
+                                                    {% elif lr.status == 'Rejected' or lr.is_rejected %}
+                                                        <span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-semibold">Rejected</span>
+                                                    {% elif lr.status == 'Cancelled' or lr.is_cancelled %}
+                                                        <span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-semibold">Cancelled</span>
+                                                    {% else %}
+                                                        <span class="px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 font-semibold">{{ lr.status }}</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% empty %}
+                                            <tr>
+                                                <td colspan="6" class="px-4 py-4 text-center text-gray-500">No leave requests recorded.</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-6 py-10 text-center text-gray-500">
+                            No previous employees found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+</body>
+</html>

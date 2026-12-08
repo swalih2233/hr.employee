@@ -1,47 +1,58 @@
 {% extends "base/base.html" %}
-{% block container %}
 {% load static %}
 
-{% include 'includes/employee-nav.html' %}
+{% block container %}
+<div class="min-h-screen bg-slate-50">
+  {% include 'includes/employee-nav.html' %}
 
-<div class="p-4 max-w-lg mx-auto pt-[15vh]">
-    <div class="bg-white p-6 rounded-lg shadow-md">
-        <h2 class="text-2xl font-semibold mb-4 text-center">Withdrawal Request Form</h2>
-        
-        <div class="mb-4 p-3 bg-blue-50 border-l-4 border-blue-400 text-blue-700 text-sm">
-            <p class="font-bold">Leave Details:</p>
-            <p>{{ leave_request.subject }} ({{ leave_request.start_date }} to {{ leave_request.end_date }})</p>
+  <main class="max-w-lg mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <div class="mb-5">
+      <a href="{% url 'employe:leavelist' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition">
+        <i class="fas fa-arrow-left text-xs"></i> Back to Leave List
+      </a>
+    </div>
+
+    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-5">
+        <h1 class="text-xl font-bold">Withdrawal Request Form</h1>
+        <p class="text-xs text-slate-300 mt-0.5">Submit a request to withdraw an approved leave</p>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+        <div class="p-4 bg-indigo-50 border border-indigo-200 border-l-4 border-l-indigo-500 rounded-r-xl text-indigo-900 text-sm">
+          <p class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-1">Leave Details</p>
+          <p class="font-semibold">{{ leave_request.subject }}</p>
+          <p class="text-xs text-indigo-700 mt-0.5">{{ leave_request.start_date|date:"d M Y" }} to {{ leave_request.end_date|date:"d M Y" }}</p>
         </div>
 
-        <form method="post">
-            {% csrf_token %}
-            
-            <div class="mb-4">
-                <label class="block text-gray-700 text-sm font-bold mb-2" for="subject">Withdrawal Subject</label>
-                <input type="text" name="subject" id="subject" required
-                       placeholder="e.g., Change of plans"
-                       class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            </div>
+        <form method="post" class="space-y-4">
+          {% csrf_token %}
 
-            <div class="mb-4">
-                <label class="block text-gray-700 text-sm font-bold mb-2" for="reason">Reason for Withdrawal</label>
-                <textarea name="reason" id="reason" rows="4" required
-                          placeholder="Please explain why you are withdrawing this leave request..."
-                          class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-            </div>
+          <div>
+            <label class="block text-slate-700 text-xs sm:text-sm font-semibold mb-1.5" for="subject">Withdrawal Subject *</label>
+            <input type="text" name="subject" id="subject" required placeholder="e.g., Change of plans"
+                   class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+          </div>
 
-            <div class="flex items-center justify-between gap-4">
-                <a href="{% url 'employe:leavelist' %}" 
-                   class="w-1/2 text-center bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded hover:bg-gray-300">
-                    Cancel
-                </a>
-                <button type="submit"
-                        class="w-1/2 bg-red-600 text-white font-bold py-2 px-4 rounded hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500">
-                    Confirm Withdrawal
-                </button>
-            </div>
+          <div>
+            <label class="block text-slate-700 text-xs sm:text-sm font-semibold mb-1.5" for="reason">Reason for Withdrawal *</label>
+            <textarea name="reason" id="reason" rows="4" required placeholder="Please explain why you are withdrawing this leave request..."
+                      class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"></textarea>
+          </div>
+
+          <div class="flex flex-col-reverse sm:flex-row items-center gap-3 pt-2">
+            <a href="{% url 'employe:leavelist' %}"
+               class="w-full sm:w-1/2 text-center border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm py-2.5 px-4 rounded-xl transition">
+              Cancel
+            </a>
+            <button type="submit"
+                    class="w-full sm:w-1/2 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500/30 transition">
+              Confirm Withdrawal
+            </button>
+          </div>
         </form>
+      </div>
     </div>
+  </main>
 </div>
-
 {% endblock %}

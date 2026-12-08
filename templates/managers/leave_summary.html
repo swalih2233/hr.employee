@@ -1,66 +1,74 @@
-{% extends 'base/dashboard_base.html' %}
+{% extends "base/base.html" %}
+{% load static %}
 
-{% block content %}
-<div class="container mx-auto px-4 sm:px-8">
-    <div class="py-8">
-        <div>
-            <h2 class="text-2xl font-semibold leading-tight">Leave Summary</h2>
-        </div>
-        <div class="-mx-4 sm:-mx-8 px-4 sm:px-8 py-4 overflow-x-auto">
-            <div class="inline-block min-w-full shadow rounded-lg overflow-hidden">
-                <table class="min-w-full leading-normal">
-                    <thead>
-                        <tr>
-                            <th
-                                class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                Employee
-                            </th>
-                            <th
-                                class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                Approved
-                            </th>
-                            <th
-                                class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                Pending
-                            </th>
-                            <th
-                                class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                Rejected
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in leave_summary_data %}
-                        <tr>
-                            <td class="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                <div class="flex items-center">
-                                    <div class="flex-shrink-0 w-10 h-10">
-                                        <img class="w-full h-full rounded-full"
-                                            src="{{ item.employee.image.url }}"
-                                            alt="" />
-                                    </div>
-                                    <div class="ml-3">
-                                        <p class="text-gray-900 whitespace-no-wrap">
-                                            {{ item.employee.user.get_full_name }}
-                                        </p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                <p class="text-gray-900 whitespace-no-wrap">{{ item.approved }}</p>
-                            </td>
-                            <td class="px-5 py_5 border-b border-gray-200 bg-white text-sm">
-                                <p class="text-gray-900 whitespace-no-wrap">{{ item.pending }}</p>
-                            </td>
-                            <td class="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                <p class="text-gray-900 whitespace-no-wrap">{{ item.rejected }}</p>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+{% block container %}
+<div class="min-h-screen bg-slate-50">
+  {% include 'includes/portal-nav.html' %}
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div>
+      <a href="{% url 'managers:founder_dashboard' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition">
+        <i class="fas fa-arrow-left text-xs"></i> Back to Dashboard
+      </a>
     </div>
+
+    <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100">
+        <h1 class="text-lg sm:text-xl font-bold text-slate-900">Leave Summary</h1>
+        <p class="text-xs text-slate-500">Approved, pending, and rejected leave counts per employee</p>
+      </div>
+
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+            <tr>
+              <th class="px-5 py-3">Employee</th>
+              <th class="px-4 py-3">Approved</th>
+              <th class="px-4 py-3">Pending</th>
+              <th class="px-4 py-3">Rejected</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for item in leave_summary_data %}
+            <tr class="hover:bg-slate-50/80">
+              <td class="px-5 py-3.5 whitespace-nowrap">
+                <div class="flex items-center gap-3">
+                  {% if item.employee.image %}
+                    <img class="w-9 h-9 rounded-full object-cover border border-slate-200" src="{{ item.employee.image.url }}" alt="{{ item.employee.user.get_full_name }}">
+                  {% else %}
+                    <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">
+                      {{ item.employee.user.first_name|first|upper }}{{ item.employee.user.last_name|first|upper|default:'' }}
+                    </div>
+                  {% endif %}
+                  <span class="font-semibold text-slate-900">{{ item.employee.user.get_full_name }}</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5 font-semibold text-emerald-700">{{ item.approved }}</td>
+              <td class="px-4 py-3.5 font-semibold text-amber-700">{{ item.pending }}</td>
+              <td class="px-4 py-3.5 font-semibold text-rose-700">{{ item.rejected }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="py-8 text-center text-slate-400">No summary records found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="md:hidden divide-y divide-slate-100">
+        {% for item in leave_summary_data %}
+        <div class="p-4 flex items-center justify-between gap-3">
+          <p class="font-semibold text-slate-900 text-sm">{{ item.employee.user.get_full_name }}</p>
+          <div class="flex items-center gap-2 text-xs font-semibold">
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">{{ item.approved }} App</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">{{ item.pending }} Pen</span>
+            <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">{{ item.rejected }} Rej</span>
+          </div>
+        </div>
+        {% empty %}
+        <div class="p-6 text-center text-slate-400 text-sm">No summary records found.</div>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
 </div>
 {% endblock %}

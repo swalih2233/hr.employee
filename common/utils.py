@@ -240,12 +240,21 @@ def sync_prorated_leave_if_needed(profile):
 
 def get_employee_reporting_manager(employe):
     """
-    Who this employee reports to: direct manager FK, previous manager,
-    manager-profile reporting line, or founder if assigned under founder only.
+    Who this employee reports to: reporting employee, direct manager FK,
+    founder if assigned directly under founder, previous manager, or
+    manager-profile reporting line.
     """
+    if getattr(employe, 'reporting_employee_id', None):
+        sup_user = employe.reporting_employee.user
+        return sup_user.get_full_name() or sup_user.email
+
     if employe.manager_id:
         mgr = employe.manager
         return mgr.user.get_full_name() or mgr.user.email
+
+    if employe.founder_id:
+        founder_user = employe.founder.user
+        return founder_user.get_full_name() or founder_user.email
 
     if employe.previous_manager_id:
         prev = employe.previous_manager
@@ -256,15 +265,168 @@ def get_employee_reporting_manager(employe):
         rm = manager_profile.reporting_manager_profile
         return rm.user.get_full_name() or rm.user.email
 
-    if employe.founder_id:
-        founder_user = employe.founder.user
-        return founder_user.get_full_name() or founder_user.email
-
     if manager_profile and manager_profile.founder_id:
         founder_user = manager_profile.founder.user
         return founder_user.get_full_name() or founder_user.email
 
     return None
+
+
+def format_user_manager_label(user):
+    """Readable dropdown label for any User (including Founder, Manager, Employee)."""
+    from managers.models import Founder, Manager
+    from employe.models import Employe
+
+    roles = []
+    if Founder.objects.filter(user=user).exists():
+        roles.append('Founder')
+    if Manager.objects.filter(user=user).exists():
+        roles.append('Manager')
+    if Employe.objects.filter(user=user).exists():
+        roles.append('Employee')
+    if not roles:
+        roles.append('Superuser' if user.is_superuser else 'User')
+
+    name = (user.get_full_name() or '').strip()
+    role_text = '/'.join(roles)
+    if name:
+        return f"{name} ({role_text}) — {user.email}"
+    return f"{user.email} ({role_text})"
+
+
+def get_assigned_manager_user(user):
+    """Return the User currently assigned as manager for this user's Employee/Manager profile."""
+    if not user or not getattr(user, 'pk', None):
+        return None
+
+    from employe.models import Employe
+    from managers.models import Manager
+
+    employe = Employe.objects.filter(user=user).select_related(
+        'reporting_employee__user', 'manager__user', 'founder__user'
+    ).first()
+    if employe:
+        if employe.reporting_employee_id:
+            return employe.reporting_employee.user
+        if employe.manager_id:
+            return employe.manager.user
+        if employe.founder_id:
+            return employe.founder.user
+        return None
+
+    mgr = Manager.objects.filter(user=user).select_related(
+        'reporting_manager_profile__user', 'founder__user'
+    ).first()
+    if mgr:
+        if mgr.reporting_manager_profile_id:
+            return mgr.reporting_manager_profile.user
+        if mgr.founder_id:
+            return mgr.founder.user
+    return None
+
+
+def assign_manager_to_user(target_user, manager_user):
+    """
+    Assign any User (Founder, Manager, Employee, or plain User) as manager for
+    `target_user`'s Employee/Manager profile so leave notifications and approval
+    permissions route to that manager with Founders in CC.
+    """
+    if not target_user or not getattr(target_user, 'pk', None):
+        return
+
+    from employe.models import Employe
+    from managers.models import Founder, Manager
+
+    employe = Employe.objects.filter(user=target_user).first()
+    target_mgr = Manager.objects.filter(user=target_user).first()
+
+    if manager_user is None:
+        if employe:
+            if employe.manager_id:
+                employe.previous_manager = employe.manager
+            employe.manager = None
+            employe.reporting_employee = None
+            employe.reporting_manager = ''
+            employe.save()
+        if target_mgr:
+            if target_mgr.reporting_manager_profile_id:
+                target_mgr.previous_reporting_manager = target_mgr.reporting_manager_profile
+            target_mgr.reporting_manager_profile = None
+            target_mgr.reporting_manager = ''
+            target_mgr.save()
+        return
+
+    if manager_user.pk == target_user.pk:
+        return
+
+    founder_obj = Founder.objects.filter(user=manager_user).first()
+    mgr_obj = Manager.objects.filter(user=manager_user).first()
+    emp_obj = Employe.objects.filter(user=manager_user).first()
+
+    # If the selected user has no Founder/Manager/Employe profile yet, create a Manager profile
+    # so they can log in to /managers/ and review leave requests directly.
+    if not founder_obj and not mgr_obj and not emp_obj:
+        mgr_obj = Manager.objects.create(
+            user=manager_user,
+            manager_id=generate_manager_id(),
+            founder=Founder.objects.first(),
+        )
+        if not manager_user.is_manager:
+            manager_user.is_manager = True
+            manager_user.save(update_fields=['is_manager'])
+
+    display_name = get_user_display_name(manager_user)
+
+    if employe:
+        old_manager = employe.manager
+        if founder_obj:
+            if old_manager:
+                employe.previous_manager = old_manager
+            employe.founder = founder_obj
+            employe.manager = None
+            employe.reporting_employee = None
+            employe.reporting_manager = display_name
+        elif mgr_obj:
+            if old_manager and old_manager != mgr_obj:
+                employe.previous_manager = old_manager
+            employe.manager = mgr_obj
+            employe.reporting_employee = None
+            employe.reporting_manager = display_name
+            if not employe.founder_id and mgr_obj.founder_id:
+                employe.founder = mgr_obj.founder
+        elif emp_obj:
+            if old_manager:
+                employe.previous_manager = old_manager
+            employe.reporting_employee = emp_obj
+            employe.manager = None
+            employe.reporting_manager = display_name
+            if not employe.founder_id:
+                employe.founder = (
+                    emp_obj.founder
+                    or (emp_obj.manager.founder if emp_obj.manager else None)
+                    or Founder.objects.first()
+                )
+            if not emp_obj.user.is_employee:
+                emp_obj.user.is_employee = True
+                emp_obj.user.save(update_fields=['is_employee'])
+        employe.save()
+
+    if target_mgr:
+        old_rm = target_mgr.reporting_manager_profile
+        if founder_obj:
+            if old_rm:
+                target_mgr.previous_reporting_manager = old_rm
+            target_mgr.founder = founder_obj
+            target_mgr.reporting_manager_profile = None
+            target_mgr.reporting_manager = display_name
+        elif mgr_obj and mgr_obj.pk != target_mgr.pk:
+            if old_rm and old_rm != mgr_obj:
+                target_mgr.previous_reporting_manager = old_rm
+            target_mgr.reporting_manager_profile = mgr_obj
+            target_mgr.reporting_manager = display_name
+            if not target_mgr.founder_id and mgr_obj.founder_id:
+                target_mgr.founder = mgr_obj.founder
+        target_mgr.save()
 
 
 def get_employee_display_department(employe):
@@ -350,11 +512,11 @@ def get_employees_under_manager(manager):
         from employe.models import Employe
         from managers.models import Manager
         
-        # Get standard employees
-        employees = list(Employe.objects.filter(manager=manager))
+        # Get standard active employees
+        employees = list(Employe.objects.filter(manager=manager, is_active=True))
         
-        # Get managers reporting to this manager
-        sub_managers = list(Manager.objects.filter(reporting_manager_profile=manager))
+        # Get active managers reporting to this manager
+        sub_managers = list(Manager.objects.filter(reporting_manager_profile=manager, is_active=True))
         
         # Return combined list
         return employees + sub_managers
@@ -367,7 +529,7 @@ def get_employees_under_employee(employee):
     """Get all employees directly reporting to an employee"""
     try:
         from employe.models import Employe
-        return list(Employe.objects.filter(reporting_employee=employee))
+        return list(Employe.objects.filter(reporting_employee=employee, is_active=True))
     except Exception as e:
         print(f"Error in get_employees_under_employee: {e}")
         return []

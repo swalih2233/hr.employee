@@ -172,7 +172,7 @@ def send_leave_notification(request, leave, email_type, recipient_email, manager
         # If it's a new request or a cancellation and the requester has a founder, 
         # that founder should be the primary recipient if no manager is assigned
         actual_recipient = recipient_email
-        if email_type in ['new_request', 'new_manager_request', 'cancelled']:
+        if email_type in ['new_request', 'new_manager_request', 'withdrawal_requested', 'cancelled']:
             requester_founder = None
             if isinstance(leave, LeaveRequest):
                 requester_founder = getattr(leave.employee, 'founder', None) if getattr(leave, 'employee', None) else None
@@ -324,14 +324,23 @@ def founder_dashboard(request):
     from django.db.models import Q
     logged_in_founder = get_object_or_404(Founder, user=request.user)
     founders = Founder.objects.all()
-    managers = Manager.objects.all()
+    managers = Manager.objects.filter(is_active=True)
     
-    # Get all employees (managers are listed separately in the Managers List section)
-    employes = list(Employe.objects.all().select_related('user', 'manager', 'manager__user', 'founder', 'founder__user'))
+    # Get all active employees (managers are listed separately in the Managers List section)
+    employes = list(
+        Employe.objects.filter(is_active=True).select_related(
+            'user', 'manager', 'manager__user', 'founder', 'founder__user',
+            'reporting_employee', 'reporting_employee__user',
+        )
+    )
     unified_employees = build_founder_employee_table_rows(employes)
 
-    all_managers = list(Manager.objects.all().select_related('user', 'reporting_manager_profile__user', 'founder__user'))
+    all_managers = list(Manager.objects.filter(is_active=True).select_related('user', 'reporting_manager_profile__user', 'founder__user'))
     sub_managers = all_managers
+
+    former_emp_user_ids = set(Employe.objects.filter(is_active=False).values_list('user_id', flat=True))
+    former_mgr_user_ids = set(Manager.objects.filter(is_active=False).values_list('user_id', flat=True))
+    previous_employees_count = len(former_emp_user_ids | former_mgr_user_ids)
 
     holidays = Holiday.objects.all()
 
@@ -418,6 +427,7 @@ def founder_dashboard(request):
         'pending_employee_leaves': pending_employee_leaves_count,
         'user_form': user_form,
         'employe_form': employe_form,
+        'previous_employees_count': previous_employees_count,
     }
 
     return render(request, 'managers/founder_dashboard.html', context)
@@ -1954,6 +1964,210 @@ def delete_founder(request, id):
     return JsonResponse({'status': 'error', 'message': 'Invalid request method.'})
 
 
+def _offboard_user_profiles(user):
+    """Mark Employee and Manager profiles (and user login) inactive while preserving all records."""
+    emp_qs = Employe.objects.filter(user=user)
+    for emp in emp_qs:
+        if emp.is_active:
+            emp.is_active = False
+            emp.save()
+        Employe.objects.filter(reporting_employee=emp, is_active=True).update(reporting_employee=None)
+
+    mgr_qs = Manager.objects.filter(user=user)
+    for mgr in mgr_qs:
+        if mgr.is_active:
+            mgr.is_active = False
+            mgr.save()
+        for sub_emp in Employe.objects.filter(manager=mgr, is_active=True):
+            sub_emp.previous_manager = mgr
+            sub_emp.manager = None
+            sub_emp.save()
+        for sub_mgr in Manager.objects.filter(reporting_manager_profile=mgr, is_active=True):
+            sub_mgr.previous_reporting_manager = mgr
+            sub_mgr.reporting_manager_profile = None
+            sub_mgr.save()
+
+    if not Founder.objects.filter(user=user).exists() and user.is_active:
+        user.is_active = False
+        user.save(update_fields=['is_active'])
+
+
+@login_required(login_url='/managers/founder/login/')
+@allow_founder
+def move_employee_to_previous(request, id):
+    employe = get_object_or_404(Employe, id=id)
+    if request.method not in ['POST', 'DELETE']:
+        return JsonResponse({'status': 'error', 'message': 'Invalid request method.'}, status=405)
+
+    try:
+        name = get_user_display_name(employe.user) or employe.user.email
+        _offboard_user_profiles(employe.user)
+        message = f'{name} has been moved to Previous Employees.'
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.content_type == 'application/json':
+            return JsonResponse({'status': 'success', 'message': message})
+        messages.success(request, message)
+        return redirect(reverse('managers:founder_dashboard'))
+    except Exception as e:
+        logger.error(f"Error moving employee {id} to previous: {e}", exc_info=True)
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+
+@login_required(login_url='/managers/founder/login/')
+@allow_founder
+def move_manager_to_previous(request, id):
+    manager_obj = get_object_or_404(Manager, id=id)
+    if request.method not in ['POST', 'DELETE']:
+        return JsonResponse({'status': 'error', 'message': 'Invalid request method.'}, status=405)
+
+    try:
+        name = get_user_display_name(manager_obj.user) or manager_obj.user.email
+        _offboard_user_profiles(manager_obj.user)
+        message = f'{name} has been moved to Previous Employees.'
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.content_type == 'application/json':
+            return JsonResponse({'status': 'success', 'message': message})
+        messages.success(request, message)
+        return redirect(reverse('managers:founder_dashboard'))
+    except Exception as e:
+        logger.error(f"Error moving manager {id} to previous: {e}", exc_info=True)
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+
+@login_required(login_url='/managers/founder/login/')
+@allow_founder
+def previous_employees(request):
+    """List all former employees and managers with full personal and leave details."""
+    from employe.models import Address, EmergencyContact
+
+    former_employees = list(
+        Employe.objects.filter(is_active=False)
+        .select_related('user', 'manager__user', 'previous_manager__user', 'founder__user')
+        .order_by('-updated_datetime', '-id')
+    )
+    former_managers = list(
+        Manager.objects.filter(is_active=False)
+        .select_related('user', 'founder__user', 'reporting_manager_profile__user')
+        .order_by('-updated_datetime', '-id')
+    )
+
+    emp_by_user = {e.user_id: e for e in former_employees}
+    mgr_by_user = {m.user_id: m for m in former_managers}
+
+    seen_users = []
+    for e in former_employees:
+        if e.user_id not in seen_users:
+            seen_users.append(e.user_id)
+    for m in former_managers:
+        if m.user_id not in seen_users:
+            seen_users.append(m.user_id)
+
+    previous_staff = []
+    for uid in seen_users:
+        emp = emp_by_user.get(uid)
+        mgr = mgr_by_user.get(uid)
+        primary = emp or mgr
+        user = primary.user
+
+        # Determine role label and detail links
+        if mgr and emp:
+            role_label = "Manager / Employee"
+            detail_url = reverse('managers:founder_manager_leave_detail', args=[mgr.id])
+            profile_url = reverse('managers:manager_full_details', args=[mgr.id])
+        elif mgr:
+            role_label = "Manager"
+            detail_url = reverse('managers:founder_manager_leave_detail', args=[mgr.id])
+            profile_url = reverse('managers:manager_full_details', args=[mgr.id])
+        else:
+            role_label = "Employee"
+            detail_url = reverse('managers:founder_employee_leave_detail', args=[emp.id])
+            profile_url = reverse('managers:details', args=[emp.id])
+
+        if emp:
+            display = get_employee_display_profile(emp)
+            address = Address.objects.filter(employe=emp).first()
+            contact = EmergencyContact.objects.filter(employe=emp).first()
+            leave_qs = LeaveRequest.objects.filter(employee=emp).order_by('-created_date')
+            leave_records = list(leave_qs)
+            for lr in leave_records:
+                lr.leave_duration = lr.calculate_working_days()
+            approved_count = sum(1 for lr in leave_records if lr.status == 'Approved' and not lr.is_withdrawn)
+            dept = display['display_dept'] or emp.department
+            emp_id_code = display['display_id'] or emp.employe_id
+            image_url = display['image_url']
+            initials = display['initials']
+            designation = emp.designation or (mgr.designation if mgr else None)
+            work_location = emp.work_location or (mgr.work_location if mgr else None)
+            employment_type = emp.employment_Type or (mgr.employment_Type if mgr else None)
+            date_of_joining = emp.date_of_joining or (mgr.date_of_joining if mgr else None)
+            manager_name = display['display_manager'] or emp.reporting_manager
+        else:
+            address = AddressManager.objects.filter(manager=mgr).first()
+            contact = EmergencyContactManager.objects.filter(manager=mgr).first()
+            leave_qs = UnifiedLeaveRequest.objects.filter(manager=mgr, requested_by_role='manager').order_by('-created_date')
+            leave_records = list(leave_qs)
+            for lr in leave_records:
+                lr.leave_duration = lr.calculate_working_days()
+            approved_count = sum(1 for lr in leave_records if lr.is_approved and not lr.is_withdrawn)
+            dept = mgr.department
+            emp_id_code = mgr.manager_id
+            image_url = mgr.image.url if mgr.image else None
+            initials = f"{(user.first_name or '?')[0]}{(user.last_name or '?')[0]}".upper()
+            designation = mgr.designation
+            work_location = mgr.work_location
+            employment_type = mgr.get_employment_Type_display() if mgr.employment_Type else None
+            date_of_joining = mgr.date_of_joining
+            manager_name = (
+                get_user_display_name(mgr.reporting_manager_profile.user)
+                if mgr.reporting_manager_profile_id
+                else (get_user_display_name(mgr.founder.user) if mgr.founder_id else mgr.reporting_manager)
+            )
+
+        stats_source = mgr if (mgr and not emp) else emp
+        address_parts = []
+        if address:
+            for attr in ('permanent_address', 'Permanent_address', 'city', 'state', 'country', 'pincode'):
+                val = getattr(address, attr, None)
+                if val:
+                    address_parts.append(str(val))
+        address_text = ", ".join(address_parts)
+        previous_staff.append({
+            'user': user,
+            'full_name': get_user_display_name(user),
+            'role_label': role_label,
+            'is_manager': bool(mgr),
+            'id_code': emp_id_code,
+            'department': dept,
+            'designation': designation,
+            'work_location': work_location,
+            'employment_type': employment_type,
+            'date_of_joining': date_of_joining,
+            'left_date': primary.updated_datetime,
+            'manager_name': manager_name,
+            'image_url': image_url,
+            'initials': initials,
+            'address': address,
+            'address_text': address_text,
+            'contact': contact,
+            'total_annual': stats_source.total_annual_leaves,
+            'annual_available': stats_source.available_leaves,
+            'annual_taken': stats_source.leaves_taken,
+            'total_medical': stats_source.total_medical_leaves,
+            'medical_available': stats_source.available_medical_leaves,
+            'medical_taken': stats_source.medical_leaves_taken,
+            'cf_granted': stats_source.carryforward_granted,
+            'cf_taken': stats_source.carryforward_leaves_taken,
+            'total_requests': len(leave_records),
+            'approved_requests': approved_count,
+            'leave_history': leave_records,
+            'detail_url': detail_url,
+            'profile_url': profile_url,
+        })
+
+    return render(request, 'managers/previous_employees.html', {
+        'previous_staff': previous_staff,
+        'previous_count': len(previous_staff),
+    })
+
+
 @login_required(login_url='/managers/login')
 @role_required('manager', 'founder')
 def holidays_list(request):
@@ -2023,9 +2237,10 @@ def bulk_delete_holidays(request):
 def employees_list(request):
     if is_founder(request.user):
         employes = list(
-            Employe.objects.all().select_related(
+            Employe.objects.filter(is_active=True).select_related(
                 'user', 'manager', 'manager__user', 'founder', 'founder__user',
                 'previous_manager', 'previous_manager__user',
+                'reporting_employee', 'reporting_employee__user',
             )
         )
         employees = build_founder_employee_table_rows(employes)
@@ -2451,6 +2666,8 @@ def founder_employee_leave_detail(request, employee_id):
         'leave_history': leave_history,
         'profile_display': profile_display,
         'notification_count': 0,
+        'is_former': not employe.is_active,
+        'back_url': reverse('managers:previous_employees') if not employe.is_active else reverse('managers:founder_dashboard'),
     }
 
     return render(request, 'managers/founder_employee_leave_detail.html', context)
@@ -2484,6 +2701,8 @@ def founder_manager_leave_detail(request, manager_id):
         'manager_leave_requests': manager_leave_requests,
         'notification_count': 0,
         'is_manager_view': True,
+        'is_former': not manager_obj.is_active,
+        'back_url': reverse('managers:previous_employees') if not manager_obj.is_active else reverse('managers:founder_dashboard'),
     }
     
     return render(request, 'managers/founder_manager_leave_detail.html', context)

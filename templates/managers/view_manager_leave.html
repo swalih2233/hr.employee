@@ -1,172 +1,94 @@
-{% extends "base/dashboard_base.html" %}
+{% extends "base/base.html" %}
 {% load static leave_filters %}
 
-{% block title %}Manager Leave Request Details - Leave Management{% endblock %}
-{% block page_title %}Manager Leave Request Details{% endblock %}
+{% block container %}
+<div class="min-h-screen bg-slate-50">
+  {% include 'includes/portal-nav.html' %}
 
-{% block content %}
-<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 space-y-2 sm:space-y-0">
-            <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">Manager Leave Request Details</h1>
-            <a href="{% url 'managers:manager_leave_requests_list' %}"
-               class="text-blue-600 hover:text-blue-800 font-medium text-sm sm:text-base">
-                ← Back to Leave Requests
-            </a>
-        </div>
-
-        <div class="bg-white rounded-lg shadow overflow-hidden">
-            <!-- Header with Manager Info -->
-            <div class="px-6 py-4 bg-gray-50 border-b">
-                <div class="flex items-center">
-                    <div class="flex-shrink-0 h-16 w-16">
-                        {% if manager.image %}
-                            <img class="h-16 w-16 rounded-full object-cover" src="{{ manager.image.url }}" alt="">
-                        {% else %}
-                            <div class="h-16 w-16 rounded-full bg-gray-300 flex items-center justify-center">
-                                <span class="text-lg font-medium text-gray-700">{{ manager.user.first_name.0 }}{{ manager.user.last_name.0 }}</span>
-                            </div>
-                        {% endif %}
-                    </div>
-                    <div class="ml-4">
-                        <h2 class="text-xl font-semibold text-gray-900">
-                            {{ manager.user.first_name }} {{ manager.user.last_name }}
-                        </h2>
-                        <p class="text-gray-600">{{ manager.designation }} - {{ manager.department }}</p>
-                        <p class="text-gray-500 text-sm">{{ manager.user.email }}</p>
-                    </div>
-                    <div class="ml-auto">
-                        {% if leave_request.is_approved %}
-                            <span class="inline-flex px-3 py-1 text-sm font-semibold rounded-full bg-green-100 text-green-800">
-                                Approved
-                            </span>
-                        {% elif leave_request.is_rejected %}
-                            <span class="inline-flex px-3 py-1 text-sm font-semibold rounded-full bg-red-100 text-red-800">
-                                Rejected
-                            </span>
-                        {% else %}
-                            <span class="inline-flex px-3 py-1 text-sm font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                Pending Approval
-                            </span>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-
-            <!-- Leave Request Details -->
-            <div class="px-6 py-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <h3 class="text-lg font-medium text-gray-900 mb-4">Leave Details</h3>
-                        <dl class="space-y-3">
-                            <div>
-                                <dt class="text-sm font-medium text-gray-500">Subject</dt>
-                                <dd class="text-sm text-gray-900">{{ leave_request.subject }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-sm font-medium text-gray-500">Leave Type</dt>
-                                <dd class="text-sm text-gray-900">
-                                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full 
-                                        {% if leave_request.leave_type == 'AL' %}bg-blue-100 text-blue-800{% else %}bg-purple-100 text-purple-800{% endif %}">
-                                        {{ leave_request.get_leave_type_display }}
-                                    </span>
-                                </dd>
-                            </div>
-                            <div>
-                                <dt class="text-sm font-medium text-gray-500">Start Date</dt>
-                                <dd class="text-sm text-gray-900">{{ leave_request.start_date }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-sm font-medium text-gray-500">End Date</dt>
-                                <dd class="text-sm text-gray-900">{{ leave_request.end_date }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-sm font-medium text-gray-500">Days</dt>
-                                <dd class="text-sm text-gray-900">{{ leave_request|leave_days_count }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-sm font-medium text-gray-500">Time</dt>
-                                <dd class="text-sm text-gray-900">{{ leave_request|leave_session_time }}</dd>
-                            </div>
-                        </dl>
-                    </div>
-
-                    <div>
-                        <h3 class="text-lg font-medium text-gray-900 mb-4">Application Info</h3>
-                        <dl class="space-y-3">
-                            <div>
-                                <dt class="text-sm font-medium text-gray-500">Applied On</dt>
-                                <dd class="text-sm text-gray-900">{{ leave_request.created_date }}</dd>
-                            </div>
-                            {% if leave_request.is_approved %}
-                                <div>
-                                    <dt class="text-sm font-medium text-gray-500">Approved By</dt>
-                                    <dd class="text-sm text-gray-900">{{ leave_request.approved_by.first_name }} {{ leave_request.approved_by.last_name }}</dd>
-                                </div>
-                                <div>
-                                    <dt class="text-sm font-medium text-gray-500">Approved On</dt>
-                                    <dd class="text-sm text-gray-900">{{ leave_request.approval_date }}</dd>
-                                </div>
-                            {% elif leave_request.is_rejected %}
-                                <div>
-                                    <dt class="text-sm font-medium text-gray-500">Rejected By</dt>
-                                    <dd class="text-sm text-gray-900">{{ leave_request.rejected_by.first_name }} {{ leave_request.rejected_by.last_name }}</dd>
-                                </div>
-                                <div>
-                                    <dt class="text-sm font-medium text-gray-500">Rejected On</dt>
-                                    <dd class="text-sm text-gray-900">{{ leave_request.rejection_date }}</dd>
-                                </div>
-                            {% endif %}
-                        </dl>
-                    </div>
-                </div>
-
-                <!-- Description -->
-                {% if leave_request.description %}
-                    <div class="mt-6">
-                        <h3 class="text-lg font-medium text-gray-900 mb-2">Reason</h3>
-                        <div class="bg-gray-50 rounded-lg p-4">
-                            <p class="text-sm text-gray-700">{{ leave_request.description }}</p>
-                        </div>
-                    </div>
-                {% endif %}
-
-                <!-- Supporting Document -->
-                {% if leave_request.file %}
-                    <div class="mt-6">
-                        <h3 class="text-lg font-medium text-gray-900 mb-2">Supporting Document</h3>
-                        <a href="{{ leave_request.file.url }}" target="_blank" 
-                           class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
-                            <svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            Download Document
-                        </a>
-                    </div>
-                {% endif %}
-
-                <!-- Action Buttons (only show if pending) -->
-                {% if not leave_request.is_approved and not leave_request.is_rejected %}
-                    <div class="mt-8 flex flex-col sm:flex-row gap-4">
-                        <form action="{% url 'managers:approve_manager_leave' leave_request.id %}" method="post" class="flex-1">
-                            {% csrf_token %}
-                            <button type="submit" 
-                                    class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-3 px-6 rounded-lg transition text-center"
-                                    onclick="return confirm('Are you sure you want to approve this leave request?')">
-                                ✅ Approve Leave
-                            </button>
-                        </form>
-                        <form action="{% url 'managers:reject_manager_leave' leave_request.id %}" method="post" class="flex-1">
-                            {% csrf_token %}
-                            <button type="submit" 
-                                    class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-6 rounded-lg transition text-center"
-                                    onclick="return confirm('Are you sure you want to reject this leave request?')">
-                                ❌ Reject Leave
-                            </button>
-                        </form>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+    <div>
+      <a href="{% url 'managers:manager_leave_requests_list' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition">
+        <i class="fas fa-arrow-left text-xs"></i> Back to Leave Requests
+      </a>
     </div>
+
+    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-6 py-5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          {% if manager.image %}
+            <img class="h-14 w-14 rounded-full object-cover border-2 border-white/20" src="{{ manager.image.url }}" alt="">
+          {% else %}
+            <div class="h-14 w-14 rounded-full bg-indigo-600 text-white font-bold text-lg flex items-center justify-center">
+              {{ manager.user.first_name.0 }}{{ manager.user.last_name.0 }}
+            </div>
+          {% endif %}
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold">{{ manager.user.first_name }} {{ manager.user.last_name }}</h1>
+            <p class="text-xs text-slate-300">{{ manager.designation|default:"Manager" }} - {{ manager.department|default:"-" }}</p>
+            <p class="text-xs text-slate-400">{{ manager.user.email }}</p>
+          </div>
+        </div>
+        {% if leave_request.is_approved %}
+          <span class="self-start sm:self-auto px-3 py-1 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">Approved</span>
+        {% elif leave_request.is_rejected %}
+          <span class="self-start sm:self-auto px-3 py-1 text-xs font-semibold rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/30">Rejected</span>
+        {% else %}
+          <span class="self-start sm:self-auto px-3 py-1 text-xs font-semibold rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">Pending Approval</span>
+        {% endif %}
+      </div>
+
+      <div class="p-6 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-slate-50/70 border border-slate-200/80 p-4 rounded-2xl space-y-2.5 text-sm">
+            <h2 class="font-bold text-slate-900">Leave Details</h2>
+            <div><span class="text-xs text-slate-400">Subject</span><p class="font-medium text-slate-900">{{ leave_request.subject }}</p></div>
+            <div><span class="text-xs text-slate-400">Leave Type</span><p class="font-medium text-slate-900">{{ leave_request.get_leave_type_display }}</p></div>
+            <div><span class="text-xs text-slate-400">Dates</span><p class="font-medium text-slate-900">{{ leave_request.start_date }} to {{ leave_request.end_date }}</p></div>
+            <div><span class="text-xs text-slate-400">Duration</span><p class="font-medium text-slate-900">{{ leave_request|leave_days_count }} · {{ leave_request|leave_session_time }}</p></div>
+          </div>
+
+          <div class="bg-slate-50/70 border border-slate-200/80 p-4 rounded-2xl space-y-2.5 text-sm">
+            <h2 class="font-bold text-slate-900">Application Info</h2>
+            <div><span class="text-xs text-slate-400">Applied On</span><p class="font-medium text-slate-900">{{ leave_request.created_date }}</p></div>
+            {% if leave_request.is_approved %}
+              <div><span class="text-xs text-slate-400">Approved By</span><p class="font-medium text-slate-900">{{ leave_request.approved_by.first_name }} {{ leave_request.approved_by.last_name }}</p></div>
+              <div><span class="text-xs text-slate-400">Approved On</span><p class="font-medium text-slate-900">{{ leave_request.approval_date }}</p></div>
+            {% elif leave_request.is_rejected %}
+              <div><span class="text-xs text-slate-400">Rejected By</span><p class="font-medium text-slate-900">{{ leave_request.rejected_by.first_name }} {{ leave_request.rejected_by.last_name }}</p></div>
+              <div><span class="text-xs text-slate-400">Rejected On</span><p class="font-medium text-slate-900">{{ leave_request.rejection_date }}</p></div>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if leave_request.description %}
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+          <h3 class="text-xs font-bold uppercase text-slate-500 mb-1">Reason</h3>
+          <p class="text-sm text-slate-800">{{ leave_request.description }}</p>
+        </div>
+        {% endif %}
+
+        {% if leave_request.file %}
+        <div>
+          <a href="{{ leave_request.file.url }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <i class="fas fa-download text-indigo-600"></i> Download Supporting Document
+          </a>
+        </div>
+        {% endif %}
+
+        {% if not leave_request.is_approved and not leave_request.is_rejected %}
+        <div class="flex flex-col sm:flex-row gap-3 pt-4 border-t border-slate-100">
+          <form action="{% url 'managers:approve_manager_leave' leave_request.id %}" method="post" class="flex-1">
+            {% csrf_token %}
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-6 rounded-xl text-sm" onclick="return confirm('Approve this leave request?')">Approve Leave</button>
+          </form>
+          <form action="{% url 'managers:reject_manager_leave' leave_request.id %}" method="post" class="flex-1">
+            {% csrf_token %}
+            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 px-6 rounded-xl text-sm" onclick="return confirm('Reject this leave request?')">Reject Leave</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </main>
 </div>
 {% endblock %}

@@ -1,1189 +1,1821 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    {% load static leave_filters %}
+  {% load static leave_filters %}
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Founder Dashboard - Leave Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <script src="https://cdn.jsdelivr.net/gh/alpinejs/alpine@v2.x.x/dist/alpine.min.js" defer></script>
 
   <style>
     [x-cloak] { display: none !important; }
-    .wrapper{
-        width:90%;
-        margin:0 auto;
-    }
-    .fade-in {
-      animation: fadeIn 0.3s ease-in;
-    }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
+      from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .spinner {
       display: inline-block;
       width: 16px;
       height: 16px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
+      border: 2px solid rgba(255, 255, 255, 0.35);
       border-top-color: white;
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
       margin-right: 8px;
       vertical-align: middle;
     }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .btn-loading {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      opacity: 0.7;
+      opacity: 0.75;
       pointer-events: none;
     }
   </style>
 </head>
-<body class="bg-gray-100 text-gray-800 font-sans" x-data="founderDashboard()" x-cloak>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased overflow-x-hidden" x-data="founderDashboard()" @keydown.window.cmd.f.prevent="focusSearch()" @keydown.window.ctrl.k.prevent="focusSearch()" @scroll.window="closeActionMenu()" x-cloak>
 
 <!-- ========================= HEADER ========================= -->
-<nav class="bg-[#1F2937] text-white px-4 md:px-[90px] py-4 shadow">
-
-  <!-- ------------ TOP ROW ------------ -->
-  <div class="flex items-center justify-between w-full">
-
-    <!-- LOGO (Mobile & Desktop) -->
-    <a href="{% url 'managers:founder_dashboard' %}" class="flex items-center">
-      <img src="{% static 'images/White Transparent Mavendoer.png' %}"
-           alt="Logo"
-           class="h-[30px] md:h-[40px] w-auto object-contain">
-    </a>
-
-    <!-- MOBILE MENU BUTTON -->
-    <button class="md:hidden text-2xl ml-auto" @click="sidebarOpen = true">
-      <i class="fa fa-bars"></i>
-    </button>
-
-    <!-- DESKTOP: SEARCH BAR -->
-    <div class="hidden md:flex ml-[80px] items-center bg-gray-800 pr-[12px] pl-[10px] py-1 
-      rounded-md border border-gray-700 w-full max-w-sm">
-
-      <svg class="w-4 h-4 text-gray-400 mr-2" fill="none" stroke="currentColor" stroke-width="2"
-        viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z" />
-      </svg>
-
-      <input type="text" placeholder="Search anything..."
-        class="bg-transparent outline-none text-sm placeholder-gray-400 flex-1 text-white" />
-
-      <button class="ml-2 bg-gray-700 px-2 py-0.5 rounded text-xs">⌘ F</button>
-    </div>
-
-    <!-- DESKTOP: EXCEL ACTIONS + PROFILE -->
-    <div class="hidden md:flex items-center space-x-3 ml-6 flex-shrink-0">
-
-      <a href="{% url 'managers:approved_leaves_table' %}"
-         class="inline-flex items-center gap-2 bg-white text-gray-900 text-xs font-medium px-3 py-1.5 rounded-md hover:bg-gray-100">
-        <i class="fa fa-table"></i> View
-      </a>
-      <a href="{% url 'managers:download_approved_leaves_excel' %}"
-         class="inline-flex items-center gap-2 border border-white/40 text-white text-xs font-medium px-3 py-1.5 rounded-md hover:bg-white/10">
-        <i class="fa fa-download"></i> Download
-      </a>
-
-      <a href="{% url 'managers:all_leave_history' %}" class="relative ml-2">
-        <img src="/media/images/Vector (2).png" class="w-5 h-5">
-        {% with total_pending=pending_manager_leaves|add:pending_employee_leaves %}
-          {% if total_pending > 0 %}
-            <span class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
-              {{ total_pending }}
-            </span>
-          {% endif %}
-        {% endwith %}
-      </a>
-
-      <div class="relative">
-        <button @click="open = !open" class="flex items-center space-x-2">
-          {% if profile.image %}
-          <img src="{{ profile.image.url }}" class="w-8 h-8 rounded-full object-cover">
-          {% else %}
-          <img src="{% static 'images/default-avatar.png' %}" class="w-8 h-8 rounded-full object-cover">
-          {% endif %}
-        </button>
-
-        <div
-          x-show="open"
-          x-cloak
-          @click.away="open=false"
-          x-transition
-          class="absolute right-0 mt-2 w-52 bg-white rounded-md shadow-lg py-1 text-gray-800 z-50">
-          <a href="{% url 'managers:approved_leaves_table' %}" class="block px-4 py-2 text-sm hover:bg-gray-100">
-            <i class="fa fa-table mr-2 text-gray-500"></i>View Excel Table
-          </a>
-          <a href="{% url 'managers:download_approved_leaves_excel' %}" class="block px-4 py-2 text-sm hover:bg-gray-100">
-            <i class="fa fa-download mr-2 text-gray-500"></i>Download Excel
-          </a>
-          <a href="{% url 'managers:logout' %}" class="block px-4 py-2 text-sm hover:bg-gray-100 border-t">
-            Sign Out
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ------------ BOTTOM ROW (DESKTOP NAV) ------------ -->
-  <div class="hidden md:flex justify-between items-center mt-6">
-
-    <h1 class="text-xl font-semibold">Hi, {{ user.first_name|default:'User' }}</h1>
-
-    <div class="flex items-center space-x-6 text-sm">
-      <a href="{% url 'managers:holidays_list' %}" class="hover:underline">Holidays</a>
-      <a href="#managers-section" class="hover:underline">Managers</a>
-      <a href="{% url 'managers:employees_list' %}" class="hover:underline">Employees</a>
-      <a href="{% url 'managers:all_leave_history' %}" class="hover:underline flex items-center">
-        Leave Management
-        {% with total_pending=pending_manager_leaves|add:pending_employee_leaves %}
-          {% if total_pending > 0 %}
-            <span class="ml-2 bg-red-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
-              {{ total_pending }}
-            </span>
-          {% endif %}
-        {% endwith %}
-      </a>
-
-      <div class="relative">
-        <button @click="addMenuOpen = !addMenuOpen" class="hover:underline flex items-center">
-          Add <i class="fa fa-chevron-down ml-1 text-[10px]"></i>
-        </button>
-        <div
-          x-show="addMenuOpen"
-          x-cloak
-          @click.away="addMenuOpen=false"
-          class="absolute right-0 mt-2 w-44 bg-white rounded-md shadow-lg py-1 text-gray-800 z-50">
-          <a href="#" @click.prevent="toggleSidebar('addFounder'); addMenuOpen=false" class="block px-4 py-2 text-sm hover:bg-gray-100">Add Founder</a>
-          <a href="#" @click.prevent="toggleSidebar('addManager'); addMenuOpen=false" class="block px-4 py-2 text-sm hover:bg-gray-100">Add Manager</a>
-          <a href="#" @click.prevent="toggleSidebar('addEmployee'); addMenuOpen=false" class="block px-4 py-2 text-sm hover:bg-gray-100">Add Employee</a>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-</nav>
-
-<!-- =================== MOBILE SIDEBAR (Right Slide-in) =================== -->
-<div 
-    x-show="sidebarOpen"
-    x-cloak
-    x-transition.opacity 
-    @click="sidebarOpen=false"
-    class="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden">
-</div>
-
-<aside 
-    x-show="sidebarOpen"
-    x-cloak
-    x-transition:enter="transition transform duration-300" 
-    x-transition:enter-start="translate-x-full" 
-    x-transition:enter-end="translate-x-0" 
-    x-transition:leave="transition transform duration-300" 
-    x-transition:leave-start="translate-x-0" 
-    x-transition:leave-end="translate-x-full"
-    class="fixed top-0 right-0 w-64 h-full bg-[#1F2937] text-white p-5 z-50 md:hidden overflow-y-auto">
-
-    <!-- Close Button -->
-    <button class="absolute top-4 right-4" @click="sidebarOpen=false">
-        <i class="fa fa-times text-2xl"></i>
-    </button>
-
-    <h3 class="text-lg font-semibold mt-8 mb-6">Menu</h3>
-
-    <nav class="flex flex-col space-y-4 text-base">
-        <a href="{% url 'managers:founder_dashboard' %}" class="hover:underline">Dashboard</a>
-        <a href="{% url 'managers:holidays_list' %}" class="hover:underline">Holidays</a>
-        <a href="{% url 'managers:employees_list' %}" class="hover:underline">Employees</a>
-        <a href="{% url 'managers:approved_leaves_table' %}" class="hover:underline">View Excel Table</a>
-        <a href="{% url 'managers:download_approved_leaves_excel' %}" class="hover:underline">Download Excel</a>
-        <a href="{% url 'managers:all_leave_history' %}" class="hover:underline flex items-center justify-between">
-            Leave Management
-            {% with total_pending=pending_manager_leaves|add:pending_employee_leaves %}
-              {% if total_pending > 0 %}
-                <span class="bg-red-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
-                  {{ total_pending }}
-                </span>
-              {% endif %}
-            {% endwith %}
+<header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Top Row -->
+    <div class="flex items-center justify-between h-16 gap-4">
+      <div class="flex items-center gap-6 min-w-0">
+        <a href="{% url 'managers:founder_dashboard' %}" class="flex items-center flex-shrink-0">
+          <img src="/media/images/Logo%20new.png" alt="Mavendoer" class="h-8 sm:h-9 w-auto object-contain">
         </a>
-        <a href="#" @click.prevent="toggleSidebar('addFounder'); sidebarOpen=false" class="hover:underline">Add Founder</a>
-        <a href="#" @click.prevent="toggleSidebar('addManager'); sidebarOpen=false" class="hover:underline">Add Manager</a>
-        
-        <!-- Profile Section -->
-        <div class="flex items-center space-x-3 pt-4 mt-4 border-t border-gray-700">
-          {% if founder.image %}
-          <img src="{{ founder.image.url }}" class="w-10 h-10 rounded-full object-cover">
-          {% else %}
-          <img src="{% static 'images/default-avatar.png' %}" class="w-10 h-10 rounded-full object-cover">
-          {% endif %}
-          <div>
-            <p class="font-semibold text-white text-sm">{{ user.first_name|default:'User' }}</p>
-            <p class="text-xs text-gray-400">{{ user.email }}</p>
+
+        <!-- Desktop Global Search -->
+        <div class="relative hidden md:block" @click.away="searchOpen = false">
+          <div class="flex items-center bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-1.5 w-72 lg:w-80 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition">
+            <i class="fas fa-search text-slate-400 text-xs mr-2.5"></i>
+            <input type="text"
+                   x-ref="globalSearch"
+                   x-model="searchQuery"
+                   @focus="searchOpen = true"
+                   @input="searchOpen = true; searchActiveIdx = -1"
+                   @keydown.arrow-down.prevent="moveSearchSelection(1)"
+                   @keydown.arrow-up.prevent="moveSearchSelection(-1)"
+                   @keydown.enter.prevent="submitSearch()"
+                   @keydown.escape="searchOpen = false; $event.target.blur()"
+                   placeholder="Search staff, email, leave..."
+                   autocomplete="off"
+                   class="bg-transparent outline-none text-sm text-white placeholder-slate-400 flex-1 min-w-0">
+            <button type="button"
+                    x-show="searchQuery"
+                    @click="clearSearch()"
+                    title="Clear search"
+                    class="text-slate-400 hover:text-white text-xs ml-1.5">
+              <i class="fas fa-times"></i>
+            </button>
+            <span x-show="!searchQuery" class="ml-2 bg-slate-700/80 text-slate-300 px-1.5 py-0.5 rounded text-[10px] font-mono">⌘F</span>
+          </div>
+
+          <!-- Instant Search Dropdown -->
+          <div x-show="searchOpen && searchQuery.trim().length > 0"
+               x-cloak
+               class="absolute left-0 top-full mt-2 w-[26rem] max-w-[90vw] bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-600">
+                Matches for "<span class="text-slate-900" x-text="searchQuery.trim()"></span>"
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold" x-text="getFilteredDirectory().length + ' found'"></span>
+            </div>
+
+            <div class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+              <template x-for="(person, idx) in getFilteredDirectory().slice(0, 8)" :key="person.key">
+                <a :href="person.leaveUrl"
+                   @click="searchOpen = false"
+                   :class="idx === searchActiveIdx ? 'bg-indigo-50/90' : 'hover:bg-slate-50'"
+                   class="flex items-center justify-between gap-3 px-4 py-3 transition">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img x-show="person.imageUrl" :src="person.imageUrl" :alt="person.name" class="w-9 h-9 rounded-full object-cover border border-slate-200 flex-shrink-0">
+                    <div x-show="!person.imageUrl" class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center flex-shrink-0" x-text="person.initials"></div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-semibold text-slate-900 text-sm truncate" x-text="person.name"></span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold flex-shrink-0"
+                              :class="person.roleType === 'Manager' ? 'bg-emerald-50 text-emerald-700' : (person.roleType === 'Founder' ? 'bg-amber-50 text-amber-700' : 'bg-indigo-50 text-indigo-700')"
+                              x-text="person.roleType"></span>
+                      </div>
+                      <p class="text-xs text-slate-500 truncate" x-text="person.subtitle"></p>
+                    </div>
+                  </div>
+                  <span class="text-xs font-semibold text-indigo-600 flex-shrink-0">Open →</span>
+                </a>
+              </template>
+
+              <div x-show="getFilteredDirectory().length === 0" class="px-4 py-6 text-center text-xs text-slate-500">
+                No matching employee, manager, or founder found.
+              </div>
+            </div>
+
+            <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <span>Press <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-[10px]">Enter</kbd> to show in page</span>
+              <button type="button" @click="scrollToResults()" class="font-semibold text-indigo-600 hover:text-indigo-800">View all matches ↓</button>
+            </div>
           </div>
         </div>
-        
-        <a href="{% url 'managers:logout' %}" class="hover:underline text-red-300 pt-2">Sign Out</a>
+      </div>
+
+      <!-- Desktop Right Actions -->
+      <div class="hidden md:flex items-center gap-2.5 flex-shrink-0">
+        <a href="{% url 'managers:approved_leaves_table' %}"
+           class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-medium px-3 py-2 rounded-xl transition">
+          <i class="fas fa-table text-indigo-400"></i>
+          <span>Excel View</span>
+        </a>
+        <a href="{% url 'managers:download_approved_leaves_excel' %}"
+           class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-xl transition shadow-sm">
+          <i class="fas fa-download"></i>
+          <span>Export</span>
+        </a>
+
+        <a href="{% url 'managers:all_leave_history' %}"
+           title="Leave Management"
+           class="relative inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <i class="fas fa-bell text-sm"></i>
+          {% with total_pending=pending_manager_leaves|add:pending_employee_leaves %}
+            {% if total_pending > 0 %}
+              <span class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">
+                {{ total_pending }}
+              </span>
+            {% endif %}
+          {% endwith %}
+        </a>
+
+        <!-- Profile Menu -->
+        <div class="relative">
+          <button type="button" @click="open = !open"
+                  class="flex items-center gap-2 p-1 pr-2 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+            {% if profile.image %}
+              <img src="{{ profile.image.url }}" alt="{{ user.first_name }}" class="w-8 h-8 rounded-full object-cover">
+            {% else %}
+              <div class="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
+                {{ user.first_name|first|upper }}{{ user.last_name|first|upper|default:'' }}
+              </div>
+            {% endif %}
+            <i class="fas fa-chevron-down text-[10px] text-slate-400"></i>
+          </button>
+
+          <div x-show="open" x-cloak @click.away="open = false" x-transition
+               class="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl ring-1 ring-slate-200 py-1.5 text-slate-700 z-50">
+            <div class="px-4 py-2 border-b border-slate-100">
+              <p class="text-sm font-semibold text-slate-900 truncate">{{ user.get_full_name|default:user.first_name|default:'Founder' }}</p>
+              <p class="text-xs text-slate-500 truncate">{{ user.email }}</p>
+            </div>
+            <a href="{% url 'managers:approved_leaves_table' %}" class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-slate-50">
+              <i class="fas fa-table w-4 text-slate-400"></i>View Excel Table
+            </a>
+            <a href="{% url 'managers:download_approved_leaves_excel' %}" class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-slate-50">
+              <i class="fas fa-download w-4 text-slate-400"></i>Download Excel
+            </a>
+            <div class="my-1 border-t border-slate-100"></div>
+            <a href="{% url 'managers:logout' %}" class="flex items-center gap-2.5 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-medium">
+              <i class="fas fa-sign-out-alt w-4"></i>Sign Out
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Hamburger -->
+      <button type="button" class="md:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800" @click="sidebarOpen = true" aria-label="Open Menu">
+        <i class="fas fa-bars text-lg"></i>
+      </button>
+    </div>
+
+    <!-- Bottom Sub-nav Row (Desktop) -->
+    <div class="hidden md:flex items-center justify-between py-2.5 border-t border-slate-800/80 text-xs sm:text-sm">
+      <div class="flex items-center gap-1">
+        <a href="{% url 'managers:founder_dashboard' %}" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-medium">Overview</a>
+        <a href="{% url 'managers:holidays_list' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Holidays</a>
+        <a href="#managers-section" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Managers</a>
+        <a href="{% url 'managers:employees_list' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Employees</a>
+        <a href="{% url 'managers:previous_employees' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition inline-flex items-center gap-1.5">
+          <span>Previous Employees</span>
+          {% if previous_employees_count %}
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">{{ previous_employees_count }}</span>
+          {% endif %}
+        </a>
+        <a href="{% url 'managers:all_leave_history' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition inline-flex items-center gap-1.5">
+          <span>Leave Management</span>
+          {% with total_pending=pending_manager_leaves|add:pending_employee_leaves %}
+            {% if total_pending > 0 %}
+              <span class="bg-rose-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">{{ total_pending }}</span>
+            {% endif %}
+          {% endwith %}
+        </a>
+      </div>
+
+      <!-- Add Menu -->
+      <div class="relative">
+        <button type="button" @click="addMenuOpen = !addMenuOpen"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition shadow-sm">
+          <i class="fas fa-plus text-[10px]"></i>
+          <span>Quick Add</span>
+          <i class="fas fa-chevron-down text-[10px] opacity-80"></i>
+        </button>
+        <div x-show="addMenuOpen" x-cloak @click.away="addMenuOpen = false"
+             class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl ring-1 ring-slate-200 py-1.5 text-slate-700 z-50">
+          <a href="#" @click.prevent="toggleSidebar('addFounder'); addMenuOpen = false" class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-slate-50">
+            <i class="fas fa-crown w-4 text-indigo-500"></i>Add Founder
+          </a>
+          <a href="#" @click.prevent="toggleSidebar('addManager'); addMenuOpen = false" class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-slate-50">
+            <i class="fas fa-user-tie w-4 text-indigo-500"></i>Add Manager
+          </a>
+          <a href="#" @click.prevent="toggleSidebar('addEmployee'); addMenuOpen = false" class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-slate-50">
+            <i class="fas fa-user-plus w-4 text-indigo-500"></i>Add Employee
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- =================== MOBILE SLIDE-IN NAV DRAWER =================== -->
+<div x-show="sidebarOpen" x-cloak x-transition.opacity @click="sidebarOpen = false"
+     class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 md:hidden"></div>
+
+<aside x-show="sidebarOpen" x-cloak
+       x-transition:enter="transition transform duration-300"
+       x-transition:enter-start="translate-x-full"
+       x-transition:enter-end="translate-x-0"
+       x-transition:leave="transition transform duration-300"
+       x-transition:leave-start="translate-x-0"
+       x-transition:leave-end="translate-x-full"
+       class="fixed top-0 right-0 w-72 max-w-[85vw] h-full bg-slate-900 text-white p-5 z-50 md:hidden overflow-y-auto flex flex-col justify-between shadow-2xl">
+  <div>
+    <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+      <img src="/media/images/Logo%20new.png" alt="Mavendoer" class="h-7 w-auto object-contain">
+      <button type="button" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" @click="sidebarOpen = false">
+        <i class="fas fa-times text-lg"></i>
+      </button>
+    </div>
+
+    <div class="flex items-center gap-3 py-4 border-b border-slate-800">
+      {% if profile.image %}
+        <img src="{{ profile.image.url }}" class="w-10 h-10 rounded-full object-cover">
+      {% else %}
+        <div class="w-10 h-10 rounded-full bg-indigo-600 text-white text-sm font-bold flex items-center justify-center flex-shrink-0">
+          {{ user.first_name|first|upper }}{{ user.last_name|first|upper|default:'' }}
+        </div>
+      {% endif %}
+      <div class="min-w-0">
+        <p class="font-semibold text-white text-sm truncate">{{ user.get_full_name|default:user.first_name|default:'Founder' }}</p>
+        <p class="text-xs text-slate-400 truncate">{{ user.email }}</p>
+      </div>
+    </div>
+
+    <nav class="mt-4 space-y-1 text-sm font-medium">
+      <a href="{% url 'managers:founder_dashboard' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-800 text-white">
+        <i class="fas fa-chart-pie w-4 text-indigo-400"></i>Dashboard
+      </a>
+      <a href="{% url 'managers:holidays_list' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
+        <i class="fas fa-umbrella-beach w-4 text-indigo-400"></i>Holidays
+      </a>
+      <a href="{% url 'managers:employees_list' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
+        <i class="fas fa-users w-4 text-indigo-400"></i>Employees
+      </a>
+      <a href="{% url 'managers:previous_employees' %}" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
+        <span class="flex items-center gap-3"><i class="fas fa-user-clock w-4 text-amber-400"></i>Previous Employees</span>
+        {% if previous_employees_count %}
+          <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-400/20 text-amber-300">{{ previous_employees_count }}</span>
+        {% endif %}
+      </a>
+      <a href="{% url 'managers:all_leave_history' %}" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
+        <span class="flex items-center gap-3"><i class="fas fa-calendar-check w-4 text-indigo-400"></i>Leave Management</span>
+        {% with total_pending=pending_manager_leaves|add:pending_employee_leaves %}
+          {% if total_pending > 0 %}
+            <span class="bg-rose-500 text-white text-xs font-bold rounded-full px-2 py-0.5">{{ total_pending }}</span>
+          {% endif %}
+        {% endwith %}
+      </a>
+      <a href="{% url 'managers:approved_leaves_table' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
+        <i class="fas fa-table w-4 text-indigo-400"></i>View Excel Table
+      </a>
+      <a href="{% url 'managers:download_approved_leaves_excel' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
+        <i class="fas fa-download w-4 text-indigo-400"></i>Download Excel
+      </a>
+
+      <div class="pt-3 mt-3 border-t border-slate-800 space-y-1">
+        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Quick Add</p>
+        <a href="#" @click.prevent="toggleSidebar('addFounder'); sidebarOpen=false" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
+          <i class="fas fa-crown w-4 text-indigo-400"></i>Add Founder
+        </a>
+        <a href="#" @click.prevent="toggleSidebar('addManager'); sidebarOpen=false" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
+          <i class="fas fa-user-tie w-4 text-indigo-400"></i>Add Manager
+        </a>
+        <a href="#" @click.prevent="toggleSidebar('addEmployee'); sidebarOpen=false" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
+          <i class="fas fa-user-plus w-4 text-indigo-400"></i>Add Employee
+        </a>
+      </div>
     </nav>
+  </div>
+
+  <div class="pt-4 mt-6 border-t border-slate-800">
+    <a href="{% url 'managers:logout' %}" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 text-sm font-semibold">
+      <i class="fas fa-sign-out-alt"></i>Sign Out
+    </a>
+  </div>
 </aside>
 
-<!-- Main Wrapper -->
-<div class="wrapper max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-10">
+<!-- ========================= MAIN CONTAINER ========================= -->
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 min-w-0">
 
-    <!-- Manager Leave Requests -->
-    <section class="bg-white rounded-lg shadow">
-        <div class="flex justify-between items-center px-6 py-4 border-b border-gray-200">
-            <h2 class="text-base font-semibold">Manager Leave Requests</h2>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="min-w-full text-sm text-left text-gray-700">
-                <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
-                    <tr>
-                        <th class="px-6 py-3">Manager Name</th>
-                        <th class="px-6 py-3">Subject</th>
-                        <th class="px-6 py-3 min-w-[200px] max-w-[300px]">Reason</th>
-                        <th class="px-6 py-3">From</th>
-                        <th class="px-6 py-3">To</th>
-                        {% include 'includes/leave_table_type_days_time_head.html' with th_class='px-6 py-3' %}
-                        <th class="px-6 py-3">Applied On</th>
-                        <th class="px-6 py-3">Status</th>
-                        <th class="px-6 py-3">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    {% for request in manager_leave_requests %}
-                    <tr>
-                        <td class="px-6 py-4 whitespace-nowrap flex items-center">
-                            {% if request.manager.image %}
-                                <img src="{{ request.manager.image.url }}" class="w-10 h-10 rounded-full object-cover mr-3" />
-                            {% else %}
-                                <img src="{% static 'images/default-avatar.png' %}" class="w-10 h-10 rounded-full object-cover mr-3" />
-                            {% endif %}
-                            <div>
-                                <div class="font-medium text-gray-900">{{ request.requester_name }}</div>
-                                <div class="text-xs text-gray-500">{{ request.manager.user.email }}</div>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4">{{ request.subject }}</td>
-                        <td class="px-6 py-4 max-w-[300px] break-words">
-                            <div x-data="{ expanded: false }">
-                                <div class="text-gray-900" x-show="!expanded">
-                                    {{ request.description|truncatechars:50|default:"-" }}
-                                    {% if request.description|length > 50 %}
-                                        <button @click="expanded = true" class="text-blue-600 hover:underline ml-1 text-xs focus:outline-none">Read More</button>
-                                    {% endif %}
-                                </div>
-                                <div class="text-gray-900" x-show="expanded" x-cloak>
-                                    {{ request.description }}
-                                    <button @click="expanded = false" class="text-blue-600 hover:underline ml-1 text-xs focus:outline-none">Show Less</button>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4">{{ request.start_date|date:"d M Y" }}</td>
-                        <td class="px-6 py-4">{{ request.end_date|date:"d M Y" }}</td>
-                        {% include 'includes/leave_table_type_days_time_cells.html' with leave=request td_class='px-6 py-4' %}
-                        <td class="px-6 py-4">{{ request.created_date|date:"d M Y" }}</td>
-                        <td class="px-6 py-4">
-                            <span class="
-                                {% if request.status == 'Pending' %}bg-blue-100 text-blue-800
-                                {% elif request.status == 'Withdrawal Requested' %}bg-yellow-100 text-yellow-800
-                                {% elif request.status == 'Approved' %}bg-green-100 text-green-800
-                                {% elif request.status == 'Rejected' %}bg-red-100 text-red-800
-                                {% else %}bg-gray-100 text-gray-800{% endif %}
-                                text-xs font-medium px-3 py-1 rounded-full">
-                                {{ request.status }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                            {% if request.status|lower == 'pending' %}
-                                <form action="{% url 'managers:approve_manager_leave' request.id %}" method="post" class="inline">
-                                    {% csrf_token %}
-                                    <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded-md">Approve</button>
-                                </form>
-                                <form action="{% url 'managers:reject_manager_leave' request.id %}" method="post" class="inline">
-                                    {% csrf_token %}
-                                    <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-md ml-2">Reject</button>
-                                </form>
-                            {% elif request.status|lower == 'withdrawal requested' %}
-                                <form action="{% url 'managers:approve_withdrawal' request.id 'manager' %}" method="post" class="inline">
-                                    {% csrf_token %}
-                                    <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded-md">Approve Withdraw</button>
-                                </form>
-                                <form action="{% url 'managers:reject_withdrawal' request.id 'manager' %}" method="post" class="inline">
-                                    {% csrf_token %}
-                                    <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-md ml-2">Reject Withdraw</button>
-                                </form>
-                            {% elif request.status|lower == 'approved' %}
-                                <span class="bg-green-100 text-green-700 px-3 py-1 rounded-md">Approved</span>
-                            {% elif request.status|lower == 'rejected' %}
-                                <span class="bg-red-100 text-red-700 px-3 py-1 rounded-md">Rejected</span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="11" class="text-center py-6 text-gray-500">No pending manager leave requests.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <!-- Employee Leave Requests -->
-    <section class="bg-white rounded-lg shadow">
-    <div class="flex justify-between items-center px-6 py-4 border-b border-gray-200">
-        <h2 class="text-base font-semibold">Employee Leave Requests</h2>
+  <!-- Welcome / Hero Strip + Mobile Search -->
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
+    <div>
+      <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+        <i class="fas fa-shield-halved text-[11px]"></i> Founder Workspace
+      </div>
+      <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Welcome back, {{ user.first_name|default:'Founder' }}</h1>
+      <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Review pending leave requests, oversee active teams, and manage company staff.</p>
     </div>
-    <div class="overflow-x-auto">
-        <table class="min-w-full text-sm text-left text-gray-700">
-            <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
-                <tr>
-                    <th class="px-6 py-3 w-52">Employee Name</th>
-                    <th class="px-6 py-3 w-28">Subject</th>
-                    <th class="px-6 py-3 w-64">Reason</th>
-                    <th class="px-6 py-3 w-28">From</th>
-                    <th class="px-6 py-3 w-28">To</th>
-                    {% include 'includes/leave_table_type_days_time_head.html' with th_class='px-6 py-3' %}
-                    <th class="px-6 py-3 w-28">Applied On</th>
-                    <th class="px-6 py-3 w-36 text-center">Status</th>
-                    <th class="px-6 py-3 w-52 text-center">Actions</th>
-                </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
-                {% for request in employee_leave_requests %}
-                <tr class="align-middle">
-                    <td class="px-6 py-4">
-                        <div class="flex items-center gap-3">
-                            {% if request.employee.image %}
-                                <img src="{{ request.employee.image.url }}" class="w-9 h-9 rounded-full object-cover flex-shrink-0" />
-                            {% else %}
-                                <img src="{% static 'images/default-avatar.png' %}" class="w-9 h-9 rounded-full object-cover flex-shrink-0" />
-                            {% endif %}
-                            <div class="min-w-0">
-                                <div class="font-medium text-gray-900 truncate">{{ request.employee.user.get_full_name }}</div>
-                                <div class="text-xs text-gray-500 truncate">{{ request.employee.user.email }}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="px-6 py-4 align-middle">{{ request.subject }}</td>
-                    <td class="px-6 py-4 align-middle w-64">
-                        <div x-data="{ expanded: false }">
-                            <div class="text-gray-900" x-show="!expanded">
-                                {{ request.description|truncatechars:50|default:"-" }}
-                                {% if request.description|length > 50 %}
-                                    <button @click="expanded = true" class="text-blue-600 hover:underline ml-1 text-xs focus:outline-none">Read More</button>
-                                {% endif %}
-                            </div>
-                            <div class="text-gray-900" x-show="expanded" x-cloak>
-                                {{ request.description }}
-                                <button @click="expanded = false" class="text-blue-600 hover:underline ml-1 text-xs focus:outline-none">Show Less</button>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="px-6 py-4 align-middle whitespace-nowrap">{{ request.start_date|date:"d M Y" }}</td>
-                    <td class="px-6 py-4 align-middle whitespace-nowrap">{{ request.end_date|date:"d M Y" }}</td>
-                    {% include 'includes/leave_table_type_days_time_cells.html' with leave=request td_class='px-6 py-4 align-middle' %}
-                    <td class="px-6 py-4 align-middle whitespace-nowrap">{{ request.created_date|date:"d M Y" }}</td>
-                    <td class="px-6 py-4 align-middle text-center">
-                        <span class="inline-flex items-center justify-center
-                            {% if request.status == 'Pending' %}bg-blue-100 text-blue-800
-                            {% elif request.is_withdrawal_requested %}bg-yellow-100 text-yellow-800
-                            {% elif request.status == 'Approved' %}bg-green-100 text-green-800
-                            {% elif request.status == 'Rejected' %}bg-red-100 text-red-800
-                            {% else %}bg-gray-100 text-gray-800{% endif %}
-                            text-xs font-medium px-3 py-1 rounded-full whitespace-nowrap">
-                            {% if request.is_withdrawal_requested %}Withdrawal Requested{% else %}{{ request.status }}{% endif %}
-                        </span>
-                    </td>
-                  <td class="px-6 py-4 align-middle">
-    <div class="flex items-center gap-2 whitespace-nowrap">
+
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+      <!-- Mobile Search -->
+      <div class="md:hidden flex items-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
+        <i class="fas fa-search text-slate-400 text-xs mr-2"></i>
+        <input type="text"
+               x-model="searchQuery"
+               @keydown.enter.prevent="scrollToResults()"
+               @keydown.escape="clearSearch()"
+               placeholder="Search staff or leaves..."
+               class="bg-transparent outline-none text-sm text-slate-800 flex-1 min-w-0">
+        <button type="button" x-show="searchQuery" @click="clearSearch()" class="text-slate-400 hover:text-slate-700 text-xs ml-1.5">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-3 sm:flex items-center gap-2">
+        <button type="button" @click="toggleSidebar('addManager')" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+          <i class="fas fa-user-tie text-indigo-600"></i><span>+ Manager</span>
+        </button>
+        <button type="button" @click="toggleSidebar('addEmployee')" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-sm">
+          <i class="fas fa-user-plus"></i><span>+ Employee</span>
+        </button>
+        <button type="button" @click="toggleSidebar('addFounder')" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+          <i class="fas fa-crown text-amber-500"></i><span>+ Founder</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Search Results Spotlight -->
+  <section id="search-results-spotlight"
+           x-show="searchQuery.trim().length > 0"
+           x-cloak
+           class="bg-white border-2 border-indigo-200 rounded-2xl shadow-sm overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 py-4 bg-indigo-50/70 border-b border-indigo-100">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs">
+          <i class="fas fa-search"></i>
+        </span>
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">
+            Search Results for "<span class="text-indigo-700" x-text="searchQuery.trim()"></span>"
+          </h2>
+          <p class="text-xs text-slate-500" x-text="getFilteredDirectory().length + ' matching staff member(s) found (tables below are also filtered)'"></p>
+        </div>
+      </div>
+      <button type="button" @click="clearSearch()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+        <i class="fas fa-times"></i> Clear Search
+      </button>
+    </div>
+
+    <div class="p-4 sm:p-5">
+      <div x-show="getFilteredDirectory().length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <template x-for="person in getFilteredDirectory()" :key="'spot-' + person.key">
+          <div class="border border-slate-200 rounded-xl p-4 bg-white hover:border-indigo-300 hover:shadow-sm transition flex flex-col justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <img x-show="person.imageUrl" :src="person.imageUrl" :alt="person.name" class="w-11 h-11 rounded-full object-cover border border-slate-200 flex-shrink-0">
+              <div x-show="!person.imageUrl" class="w-11 h-11 rounded-full bg-indigo-100 text-indigo-700 text-sm font-bold flex items-center justify-center flex-shrink-0" x-text="person.initials"></div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <a :href="person.leaveUrl" class="font-bold text-slate-900 hover:text-indigo-600 text-sm truncate" x-text="person.name"></a>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                        :class="person.roleType === 'Manager' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (person.roleType === 'Founder' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200')"
+                        x-text="person.roleType"></span>
+                </div>
+                <p class="text-xs text-slate-500 truncate mt-0.5" x-text="person.email"></p>
+                <p class="text-[11px] text-slate-500 mt-1 truncate" x-text="person.meta"></p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <a :href="person.leaveUrl" class="flex-1 text-center px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                View Leaves &amp; Summary
+              </a>
+              <a :href="person.profileUrl" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+                Profile
+              </a>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <div x-show="getFilteredDirectory().length === 0" class="py-6 text-center text-sm text-slate-500">
+        No employees, managers, or founders match "<span class="font-semibold text-slate-700" x-text="searchQuery.trim()"></span>".
+      </div>
+    </div>
+  </section>
+
+  <!-- Summary KPI Cards -->
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Manager Leaves</span>
+        <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm"><i class="fas fa-hourglass-half"></i></span>
+      </div>
+      <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">{{ pending_manager_leaves|default:0 }}</p>
+      <p class="text-xs text-slate-500 mt-1">Pending founder action</p>
+    </div>
+
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Employee Leaves</span>
+        <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm"><i class="fas fa-calendar-check"></i></span>
+      </div>
+      <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">{{ pending_employee_leaves|default:0 }}</p>
+      <p class="text-xs text-slate-500 mt-1">Pending requests</p>
+    </div>
+
+    <a href="#managers-section" class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm hover:border-indigo-200 transition block">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Managers</span>
+        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fas fa-user-tie"></i></span>
+      </div>
+      <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">{{ managers|length }}</p>
+      <p class="text-xs text-indigo-600 font-medium mt-1">View managers →</p>
+    </a>
+
+    <a href="{% url 'managers:previous_employees' %}" class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm hover:border-amber-200 transition block">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Previous Staff</span>
+        <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-sm"><i class="fas fa-user-clock"></i></span>
+      </div>
+      <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">{{ previous_employees_count|default:0 }}</p>
+      <p class="text-xs text-amber-700 font-medium mt-1">Open archive →</p>
+    </a>
+  </section>
+
+  <!-- ==================== 1. MANAGER LEAVE REQUESTS ==================== -->
+  <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 sm:px-6 py-4 border-b border-slate-100">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Manager Leave Requests</h2>
+        <p class="text-xs text-slate-500">Requests submitted by managers requiring review</p>
+      </div>
+      <a href="{% url 'managers:all_leave_history' %}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 whitespace-nowrap">
+        All Leave History →
+      </a>
+    </div>
+
+    <!-- Desktop Table (Constrained inside overflow-x-auto — never spills outside card) -->
+    <div class="hidden md:block overflow-x-auto w-full">
+      <table class="w-full text-sm text-left text-slate-700">
+        <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+          <tr>
+            <th class="px-4 py-3 whitespace-nowrap">Manager Name</th>
+            <th class="px-4 py-3 whitespace-nowrap">Subject</th>
+            <th class="px-4 py-3 min-w-[160px] max-w-[240px]">Reason</th>
+            <th class="px-4 py-3 whitespace-nowrap">From</th>
+            <th class="px-4 py-3 whitespace-nowrap">To</th>
+            {% include 'includes/leave_table_type_days_time_head.html' with th_class='px-4 py-3 whitespace-nowrap' %}
+            <th class="px-4 py-3 whitespace-nowrap">Applied On</th>
+            <th class="px-4 py-3 whitespace-nowrap">Status</th>
+            <th class="px-4 py-3 whitespace-nowrap text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for request in manager_leave_requests %}
+          <tr class="hover:bg-slate-50/80 transition"
+              x-show="matchesSearch('{{ request.requester_name|escapejs }} {{ request.manager.user.email|escapejs }} {{ request.subject|escapejs }} {{ request.description|default:''|escapejs }}')">
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <div class="flex items-center gap-3">
+                {% if request.manager.image %}
+                  <img src="{{ request.manager.image.url }}" class="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-slate-200" />
+                {% else %}
+                  <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                    {{ request.manager.user.first_name|first|upper }}{{ request.manager.user.last_name|first|upper|default:'' }}
+                  </div>
+                {% endif %}
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-900">{{ request.requester_name }}</div>
+                  <div class="text-xs text-slate-500">{{ request.manager.user.email }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 font-medium text-slate-800 whitespace-nowrap">{{ request.subject }}</td>
+            <td class="px-4 py-3.5 max-w-[240px] break-words text-xs text-slate-600">
+              <div x-data="{ expanded: false }">
+                <div x-show="!expanded">
+                  {{ request.description|truncatechars:45|default:"-" }}
+                  {% if request.description|length > 45 %}
+                    <button type="button" @click="expanded = true" class="text-indigo-600 hover:underline ml-1 font-medium">More</button>
+                  {% endif %}
+                </div>
+                <div x-show="expanded" x-cloak>
+                  {{ request.description }}
+                  <button type="button" @click="expanded = false" class="text-indigo-600 hover:underline ml-1 font-medium">Less</button>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">{{ request.start_date|date:"d M Y" }}</td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">{{ request.end_date|date:"d M Y" }}</td>
+            {% include 'includes/leave_table_type_days_time_cells.html' with leave=request td_class='px-4 py-3.5 whitespace-nowrap text-xs' %}
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-500">{{ request.created_date|date:"d M Y" }}</td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold
+                {% if request.status == 'Pending' %}bg-indigo-50 text-indigo-700 border border-indigo-200
+                {% elif request.status == 'Withdrawal Requested' %}bg-amber-50 text-amber-700 border border-amber-200
+                {% elif request.status == 'Approved' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+                {% elif request.status == 'Rejected' %}bg-rose-50 text-rose-700 border border-rose-200
+                {% else %}bg-slate-100 text-slate-700 border border-slate-200{% endif %}">
+                {{ request.status }}
+              </span>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-right">
+              <div class="inline-flex items-center gap-1.5">
+                {% if request.status|lower == 'pending' %}
+                  <form action="{% url 'managers:approve_manager_leave' request.id %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm">Approve</button>
+                  </form>
+                  <form action="{% url 'managers:reject_manager_leave' request.id %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm">Reject</button>
+                  </form>
+                {% elif request.status|lower == 'withdrawal requested' %}
+                  <form action="{% url 'managers:approve_withdrawal' request.id 'manager' %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">Approve Withdraw</button>
+                  </form>
+                  <form action="{% url 'managers:reject_withdrawal' request.id 'manager' %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">Reject Withdraw</button>
+                  </form>
+                {% elif request.status|lower == 'approved' %}
+                  <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-semibold">Approved</span>
+                {% elif request.status|lower == 'rejected' %}
+                  <span class="bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-xs font-semibold">Rejected</span>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="11" class="text-center py-8 text-slate-400 text-sm">No manager leave requests found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div class="md:hidden divide-y divide-slate-100">
+      {% for request in manager_leave_requests %}
+      <div class="p-4 space-y-3"
+           x-show="matchesSearch('{{ request.requester_name|escapejs }} {{ request.manager.user.email|escapejs }} {{ request.subject|escapejs }}')">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            {% if request.manager.image %}
+              <img src="{{ request.manager.image.url }}" class="w-10 h-10 rounded-full object-cover flex-shrink-0 border border-slate-200" />
+            {% else %}
+              <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                {{ request.manager.user.first_name|first|upper }}{{ request.manager.user.last_name|first|upper|default:'' }}
+              </div>
+            {% endif %}
+            <div class="min-w-0">
+              <p class="font-semibold text-slate-900 text-sm truncate">{{ request.requester_name }}</p>
+              <p class="text-xs text-slate-500 truncate">{{ request.manager.user.email }}</p>
+            </div>
+          </div>
+          <span class="flex-shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold
+            {% if request.status == 'Pending' %}bg-indigo-50 text-indigo-700 border border-indigo-200
+            {% elif request.status == 'Withdrawal Requested' %}bg-amber-50 text-amber-700 border border-amber-200
+            {% elif request.status == 'Approved' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+            {% elif request.status == 'Rejected' %}bg-rose-50 text-rose-700 border border-rose-200
+            {% else %}bg-slate-100 text-slate-700{% endif %}">
+            {{ request.status }}
+          </span>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3 text-xs space-y-1.5">
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Subject</span><span class="font-semibold text-slate-800 text-right">{{ request.subject }}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Dates</span><span class="font-medium text-slate-800">{{ request.start_date|date:"d M Y" }} – {{ request.end_date|date:"d M Y" }}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Type / Days</span><span class="font-medium text-slate-800">{{ request|leave_type_name }} · {{ request|leave_days_count }} ({{ request|leave_session_time }})</span></div>
+          {% if request.description %}<p class="text-slate-600 pt-1 border-t border-slate-200/70">{{ request.description }}</p>{% endif %}
+        </div>
+
         {% if request.status|lower == 'pending' %}
-            <form action="{% url 'managers:approve_leave' request.id %}" method="post">
-                {% csrf_token %}
-                <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1.5 rounded-md text-xs font-medium">Approve</button>
+          <div class="flex gap-2">
+            <form action="{% url 'managers:approve_manager_leave' request.id %}" method="post" class="flex-1">
+              {% csrf_token %}
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-semibold">Approve</button>
             </form>
-            <form action="{% url 'managers:reject_leave' request.id %}" method="post">
-                {% csrf_token %}
-                <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-xs font-medium">Reject</button>
+            <form action="{% url 'managers:reject_manager_leave' request.id %}" method="post" class="flex-1">
+              {% csrf_token %}
+              <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl text-xs font-semibold">Reject</button>
             </form>
-        {% elif request.is_withdrawal_requested %}
-            <form action="{% url 'managers:approve_withdrawal' request.id 'employee' %}" method="post">
-                {% csrf_token %}
-                <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1.5 rounded-md text-xs font-medium">Approve Withdraw</button>
+          </div>
+        {% elif request.status|lower == 'withdrawal requested' %}
+          <div class="flex gap-2">
+            <form action="{% url 'managers:approve_withdrawal' request.id 'manager' %}" method="post" class="flex-1">
+              {% csrf_token %}
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-semibold">Approve Withdraw</button>
             </form>
-            <form action="{% url 'managers:reject_withdrawal' request.id 'employee' %}" method="post">
-                {% csrf_token %}
-                <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-xs font-medium">Reject Withdraw</button>
+            <form action="{% url 'managers:reject_withdrawal' request.id 'manager' %}" method="post" class="flex-1">
+              {% csrf_token %}
+              <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl text-xs font-semibold">Reject Withdraw</button>
             </form>
-        {% elif request.status|lower == 'approved' %}
-            <span class="bg-green-100 text-green-700 px-3 py-1.5 rounded-md text-xs font-medium">Approved</span>
-        {% elif request.status|lower == 'rejected' %}
-            <span class="bg-red-100 text-red-700 px-3 py-1.5 rounded-md text-xs font-medium">Rejected</span>
+          </div>
         {% endif %}
+      </div>
+      {% empty %}
+      <div class="p-6 text-center text-sm text-slate-400">No manager leave requests found.</div>
+      {% endfor %}
     </div>
-</td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="11" class="text-center py-6 text-gray-500">No pending employee leave requests.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+  </section>
+
+  <!-- ==================== 2. EMPLOYEE LEAVE REQUESTS ==================== -->
+  <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 sm:px-6 py-4 border-b border-slate-100">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Employee Leave Requests</h2>
+        <p class="text-xs text-slate-500">Latest employee applications and withdrawal requests</p>
+      </div>
     </div>
-</section>
 
-    <!-- Recently Approved Leaves -->
-    {% if recent_approved_leaves %}
-    <section class="bg-white rounded-lg shadow">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 px-6 py-4 border-b border-gray-200">
-            <h2 class="text-base font-semibold">Recently Approved Leaves</h2>
-            <a href="{% url 'managers:all_leave_history' %}" class="text-[12px] text-white bg-[#111827] hover:bg-gray-900 px-6 py-2.5 rounded-[7px] whitespace-nowrap">View All History</a>
-        </div>
-        <div class="overflow-x-auto scrollbar-hide">
-            <table class="min-w-full text-sm text-left text-gray-700">
-                <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
-                    <tr>
-                        <th class="px-6 py-3">Employee Name</th>
-                        <th class="px-6 py-3">From</th>
-                        <th class="px-6 py-3">To</th>
-                        {% include 'includes/leave_table_type_days_time_head.html' with th_class='px-6 py-3' %}
-                        <th class="px-6 py-3">Approved By</th>
-                        <th class="px-6 py-3">Status</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    {% for leave in recent_approved_leaves %}
-                    <tr>
-                    <td class="px-6 py-4 whitespace-nowrap flex items-center">
-                          {% if leave.employee and leave.employee.image %}
-                              <img src="{{ leave.employee.image.url }}" 
-                                  alt="{{ leave.employee.user.get_full_name }}" 
-                                  class="h-8 w-8 rounded-full object-cover mr-3">
-                          {% elif leave.manager and leave.manager.image %}
-                              <img src="{{ leave.manager.image.url }}" 
-                                  alt="{{ leave.manager.user.get_full_name }}" 
-                                  class="h-8 w-8 rounded-full object-cover mr-3">
-                          {% else %}
-                              <img src="{% static 'images/default-avatar.png' %}" 
-                                  alt="Default Avatar" 
-                                  class="h-8 w-8 rounded-full object-cover mr-3">
-                          {% endif %}
-
-                          <div>
-                              <div class="font-medium text-gray-900">
-                                  {% if leave.employee %}
-                                      {{ leave.employee.user.first_name }} {{ leave.employee.user.last_name }}
-                                  {% elif leave.manager %}
-                                      {{ leave.manager.user.first_name }} {{ leave.manager.user.last_name }}
-                                  {% else %}
-                                      Unknown
-                                  {% endif %}
-                              </div>
-
-                              <div class="text-xs text-gray-500">
-                                  {% if leave.employee %}
-                                      {{ leave.employee.user.email }}
-                                  {% elif leave.manager %}
-                                      {{ leave.manager.user.email }}
-                                  {% endif %}
-                              </div>
-                          </div>
-                      </td>
-
-                        <td class="px-6 py-4">{{ leave.start_date|date:"d M Y" }}</td>
-                        <td class="px-6 py-4">{{ leave.end_date|date:"d M Y" }}</td>
-                        {% include 'includes/leave_table_type_days_time_cells.html' with leave=leave.leave_record td_class='px-6 py-4' %}
-                        <td class="px-6 py-4">
-                            <span class="ml-2 text-gray-900">
-                                {{ leave.approved_by_name|default:"—" }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4">
-                            <span class="bg-blue-100 text-blue-800 text-xs font-medium px-3 py-1 rounded-full">Approved</span>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-    {% endif %}
-
-    <!-- Managers List -->
-    <section id="managers-section" class="bg-white rounded-lg shadow">
-        <div class="flex justify-between items-center px-6 py-4 border-b border-gray-200">
-            <h2 class="text-base font-semibold">Managers List</h2>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="min-w-full text-sm text-left text-gray-700">
-                <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
-                    <tr>
-                        <th class="px-6 py-3">Manager Name</th>
-                        <th class="px-6 py-3">Email</th>
-                        <th class="px-6 py-3">Manager ID</th>
-                        <th class="px-6 py-3">Role</th>
-                        <th class="px-6 py-3">Status</th>
-                        <th class="px-6 py-3">Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="managers-list-body" class="bg-white divide-y divide-gray-200">
-    {% for manager in managers %}
-    <tr data-id="{{ manager.id }}">
-        <td class="px-6 py-4 whitespace-nowrap flex items-center">
-            <a href="{% url 'managers:founder_manager_leave_detail' manager.id %}" 
-               class="flex items-center text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium">
-                <img 
-                    src="{% if manager.image %}{{ manager.image.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
-                    alt="{{ manager.user.get_full_name }}" 
-                    class="h-8 w-8 rounded-full object-cover mr-3"
-                >
-                <span class="text-gray-800 font-medium hover:text-blue-800 ">{{ manager.user.get_full_name }}</span>
-            </a>
-        </td>
-        <td class="px-6 py-4">{{ manager.user.email }}</td>
-        <td class="px-6 py-4">{{ manager.manager_id|default:"N/A" }}</td>
-        <td class="px-6 py-4">{{ manager.job_role|default:"Manager" }}</td>
-        <td class="px-6 py-4">
-            <span class="bg-green-100 text-green-800 text-xs font-medium px-3 py-1 rounded-full">Active</span>
-        </td>
-        <td class="px-6 py-4">
-
-            <a href="javascript:void(0);" 
-               onclick="deleteItem(`{% url 'managers:delete_manager' manager.id %}`, '{{ manager.id }}', 'manager')" 
-               class="text-red-600 hover:text-red-900">Delete</a>
-        </td>
-    </tr>
-    {% empty %}
-    <tr>
-        <td colspan="6" class="text-center py-6 text-gray-500">No managers found.</td>
-    </tr>
-    {% endfor %}
-</tbody>
-            </table>
-        </div>
-    </section>
-
-    <!-- Employees List -->
-<section id="employees-section" class="bg-white rounded-lg shadow">
-    <div class="flex flex-col gap-3 px-4 sm:px-6 py-4 border-b border-gray-200">
-        <div class="flex justify-between items-center">
-            <h2 class="text-base sm:text-lg font-semibold text-gray-800">Employees List</h2>
-            <a href="{% url 'managers:employees_list' %}" class="text-xs sm:text-sm text-white bg-[#111827] hover:bg-gray-900 px-3 sm:px-6 py-2 sm:py-2.5 rounded-md whitespace-nowrap transition-colors">View All</a>
-        </div>
+    <!-- Desktop Table -->
+    <div class="hidden md:block overflow-x-auto w-full">
+      <table class="w-full text-sm text-left text-slate-700">
+        <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+          <tr>
+            <th class="px-4 py-3 whitespace-nowrap">Employee Name</th>
+            <th class="px-4 py-3 whitespace-nowrap">Subject</th>
+            <th class="px-4 py-3 min-w-[160px] max-w-[240px]">Reason</th>
+            <th class="px-4 py-3 whitespace-nowrap">From</th>
+            <th class="px-4 py-3 whitespace-nowrap">To</th>
+            {% include 'includes/leave_table_type_days_time_head.html' with th_class='px-4 py-3 whitespace-nowrap' %}
+            <th class="px-4 py-3 whitespace-nowrap">Applied On</th>
+            <th class="px-4 py-3 whitespace-nowrap">Status</th>
+            <th class="px-4 py-3 whitespace-nowrap text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for request in employee_leave_requests %}
+          <tr class="hover:bg-slate-50/80 transition"
+              x-show="matchesSearch('{{ request.employee.user.get_full_name|escapejs }} {{ request.employee.user.email|escapejs }} {{ request.subject|escapejs }} {{ request.description|default:''|escapejs }}')">
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <div class="flex items-center gap-3">
+                {% if request.employee.image %}
+                  <img src="{{ request.employee.image.url }}" class="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-slate-200" />
+                {% else %}
+                  <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                    {{ request.employee.user.first_name|first|upper }}{{ request.employee.user.last_name|first|upper|default:'' }}
+                  </div>
+                {% endif %}
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-900">{{ request.employee.user.get_full_name }}</div>
+                  <div class="text-xs text-slate-500">{{ request.employee.user.email }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 font-medium text-slate-800 whitespace-nowrap">{{ request.subject }}</td>
+            <td class="px-4 py-3.5 max-w-[240px] break-words text-xs text-slate-600">
+              <div x-data="{ expanded: false }">
+                <div x-show="!expanded">
+                  {{ request.description|truncatechars:45|default:"-" }}
+                  {% if request.description|length > 45 %}
+                    <button type="button" @click="expanded = true" class="text-indigo-600 hover:underline ml-1 font-medium">More</button>
+                  {% endif %}
+                </div>
+                <div x-show="expanded" x-cloak>
+                  {{ request.description }}
+                  <button type="button" @click="expanded = false" class="text-indigo-600 hover:underline ml-1 font-medium">Less</button>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">{{ request.start_date|date:"d M Y" }}</td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">{{ request.end_date|date:"d M Y" }}</td>
+            {% include 'includes/leave_table_type_days_time_cells.html' with leave=request td_class='px-4 py-3.5 whitespace-nowrap text-xs' %}
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-500">{{ request.created_date|date:"d M Y" }}</td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold
+                {% if request.status == 'Pending' %}bg-indigo-50 text-indigo-700 border border-indigo-200
+                {% elif request.is_withdrawal_requested %}bg-amber-50 text-amber-700 border border-amber-200
+                {% elif request.status == 'Approved' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+                {% elif request.status == 'Rejected' %}bg-rose-50 text-rose-700 border border-rose-200
+                {% else %}bg-slate-100 text-slate-700 border border-slate-200{% endif %}">
+                {% if request.is_withdrawal_requested %}Withdrawal Requested{% else %}{{ request.status }}{% endif %}
+              </span>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-right">
+              <div class="inline-flex items-center gap-1.5">
+                {% if request.status|lower == 'pending' %}
+                  <form action="{% url 'managers:approve_leave' request.id %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm">Approve</button>
+                  </form>
+                  <form action="{% url 'managers:reject_leave' request.id %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm">Reject</button>
+                  </form>
+                {% elif request.is_withdrawal_requested %}
+                  <form action="{% url 'managers:approve_withdrawal' request.id 'employee' %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">Approve Withdraw</button>
+                  </form>
+                  <form action="{% url 'managers:reject_withdrawal' request.id 'employee' %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">Reject Withdraw</button>
+                  </form>
+                {% elif request.status|lower == 'approved' %}
+                  <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-semibold">Approved</span>
+                {% elif request.status|lower == 'rejected' %}
+                  <span class="bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-xs font-semibold">Rejected</span>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="11" class="text-center py-8 text-slate-400 text-sm">No pending employee leave requests.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-    <div class="overflow-x-auto">
-        <table class="min-w-full text-sm text-left text-gray-700">
-            <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
-                <tr>
-                    <th class="px-4 sm:px-6 py-3">Employee Name</th>
-                    <th class="px-4 sm:px-6 py-3 hidden sm:table-cell">Email</th>
-                    <th class="px-4 sm:px-6 py-3 hidden md:table-cell">Employee ID</th>
-                    <th class="px-4 sm:px-6 py-3 hidden md:table-cell">Department</th>
-                    <th class="px-4 sm:px-6 py-3 hidden lg:table-cell">Manager</th>
-                    <th class="px-4 sm:px-6 py-3 hidden 2xl:table-cell">Manager Created By</th>
-                    <th class="px-4 sm:px-6 py-3">Actions</th>
-                </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
-                {% for item in employees %}
-                {% with employee=item.profile %}
-                <tr>
-                    <td class="px-4 sm:px-6 py-4">
-                        <div class="flex items-center">
-                            {% if item.display_image_url %}
-                            <img src="{{ item.display_image_url }}"
-                                 alt="{{ employee.user.get_full_name }}"
-                                 class="h-8 w-8 sm:h-10 sm:w-10 rounded-full object-cover mr-2 sm:mr-3 flex-shrink-0">
-                            {% else %}
-                            <div class="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-gray-200 flex items-center justify-center text-xs font-semibold text-gray-600 mr-2 sm:mr-3 flex-shrink-0">
-                                {{ item.display_initials }}
-                            </div>
-                            {% endif %}
-                            <div class="min-w-0">
-                                {% if item.is_manager %}
-                                    <span class="text-gray-800 font-medium text-sm block truncate">
-                                        {{ employee.user.get_full_name }} (Manager)
-                                    </span>
-                                {% else %}
-                                    <a href="{% url 'managers:founder_employee_leave_detail' employee.id %}" 
-                                       class="text-gray-800 hover:text-blue-600 font-medium text-sm block truncate">
-                                        {{ employee.user.get_full_name }}
-                                    </a>
-                                {% endif %}
-                                <p class="text-xs text-gray-500 sm:hidden truncate">{{ employee.user.email }}</p>
-                                <p class="text-xs text-gray-500 md:hidden truncate">ID: {{ item.display_id|default:"N/A" }}</p>
-                                <p class="text-xs text-gray-500 hidden md:block lg:hidden truncate">{{ item.display_dept }}</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="px-4 sm:px-6 py-4 hidden sm:table-cell">
-                        <span class="text-sm text-gray-600">{{ employee.user.email }}</span>
-                    </td>
-                    <td class="px-4 sm:px-6 py-4 hidden md:table-cell">
-                        <span class="text-sm text-gray-600">{{ item.display_id|default:"N/A" }}</span>
-                    </td>
-                    <td class="px-4 sm:px-6 py-4 hidden md:table-cell">
-                        <span class="text-sm text-gray-600">{{ item.display_dept|default:"-" }}</span>
-                    </td>
-                    <td class="px-4 sm:px-6 py-4 hidden lg:table-cell">
-                        <span class="text-sm text-gray-600">
-                            {% if item.display_manager %}
-                                {{ item.display_manager }}
-                            {% else %}
-                                <span class="text-gray-400">-</span>
-                            {% endif %}
-                        </span>
-                    </td>
-            
-                    <td class="px-4 sm:px-6 py-4 hidden 2xl:table-cell">
-                        <span class="text-sm text-gray-600">
-                            {% if employee.created_by %}
-                                {{ employee.created_by.get_full_name }}
-                            {% else %}
-                                <span class="text-gray-400">-</span>
-                            {% endif %}
-                        </span>
-                    </td>
-                    <td class="px-4 sm:px-6 py-4">
-                        {% if not item.is_manager %}
-                            <a href="javascript:void(0);" 
-                               onclick="deleteItem(`{% url 'managers:delete_employee' employee.id %}`, '{{ employee.id }}', 'employee')" 
-                               class="text-red-600 hover:text-red-800 text-sm font-medium transition-colors">Delete</a>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endwith %}
-                {% empty %}
-                <tr>
-                    <td colspan="8" class="text-center py-8 text-gray-500">
-                        <svg class="mx-auto h-12 w-12 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                        </svg>
-                        <p class="text-sm">No employees found.</p>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+
+    <!-- Mobile Cards -->
+    <div class="md:hidden divide-y divide-slate-100">
+      {% for request in employee_leave_requests %}
+      <div class="p-4 space-y-3"
+           x-show="matchesSearch('{{ request.employee.user.get_full_name|escapejs }} {{ request.employee.user.email|escapejs }} {{ request.subject|escapejs }}')">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            {% if request.employee.image %}
+              <img src="{{ request.employee.image.url }}" class="w-10 h-10 rounded-full object-cover flex-shrink-0 border border-slate-200" />
+            {% else %}
+              <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                {{ request.employee.user.first_name|first|upper }}{{ request.employee.user.last_name|first|upper|default:'' }}
+              </div>
+            {% endif %}
+            <div class="min-w-0">
+              <p class="font-semibold text-slate-900 text-sm truncate">{{ request.employee.user.get_full_name }}</p>
+              <p class="text-xs text-slate-500 truncate">{{ request.employee.user.email }}</p>
+            </div>
+          </div>
+          <span class="flex-shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold
+            {% if request.status == 'Pending' %}bg-indigo-50 text-indigo-700 border border-indigo-200
+            {% elif request.is_withdrawal_requested %}bg-amber-50 text-amber-700 border border-amber-200
+            {% elif request.status == 'Approved' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+            {% elif request.status == 'Rejected' %}bg-rose-50 text-rose-700 border border-rose-200
+            {% else %}bg-slate-100 text-slate-700{% endif %}">
+            {% if request.is_withdrawal_requested %}Withdrawal Requested{% else %}{{ request.status }}{% endif %}
+          </span>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3 text-xs space-y-1.5">
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Subject</span><span class="font-semibold text-slate-800 text-right">{{ request.subject }}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Dates</span><span class="font-medium text-slate-800">{{ request.start_date|date:"d M Y" }} – {{ request.end_date|date:"d M Y" }}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Type / Days</span><span class="font-medium text-slate-800">{{ request|leave_type_name }} · {{ request|leave_days_count }} ({{ request|leave_session_time }})</span></div>
+          {% if request.description %}<p class="text-slate-600 pt-1 border-t border-slate-200/70">{{ request.description }}</p>{% endif %}
+        </div>
+
+        {% if request.status|lower == 'pending' %}
+          <div class="flex gap-2">
+            <form action="{% url 'managers:approve_leave' request.id %}" method="post" class="flex-1">
+              {% csrf_token %}
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-semibold">Approve</button>
+            </form>
+            <form action="{% url 'managers:reject_leave' request.id %}" method="post" class="flex-1">
+              {% csrf_token %}
+              <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl text-xs font-semibold">Reject</button>
+            </form>
+          </div>
+        {% elif request.is_withdrawal_requested %}
+          <div class="flex gap-2">
+            <form action="{% url 'managers:approve_withdrawal' request.id 'employee' %}" method="post" class="flex-1">
+              {% csrf_token %}
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-semibold">Approve Withdraw</button>
+            </form>
+            <form action="{% url 'managers:reject_withdrawal' request.id 'employee' %}" method="post" class="flex-1">
+              {% csrf_token %}
+              <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl text-xs font-semibold">Reject Withdraw</button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+      {% empty %}
+      <div class="p-6 text-center text-sm text-slate-400">No pending employee leave requests.</div>
+      {% endfor %}
     </div>
-</section>
+  </section>
 
-    <!-- Founders List -->
-    <section class="bg-white rounded-lg shadow">
-        <div class="flex justify-between items-center px-6 py-4 border-b border-gray-200">
-            <h2 class="text-base font-semibold">Founders List</h2>
-        </div>
-        <div class="overflow-x-auto scrollbar-hide">
-            <table class="min-w-full text-sm text-left text-gray-700">
-                <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
-                    <tr>
-                        <th class="px-6 py-3">Founder Name</th>
-                        <th class="px-6 py-3">Email</th>
-                        <th class="px-6 py-3">Role</th>
-                        <th class="px-6 py-3">Status</th>
-                        <th class="px-6 py-3">Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="founders-list-body" class="bg-white divide-y divide-gray-200">
-                    {% for founder in founders %}
-                    <tr data-id="{{ founder.id }}">
-                        <td class="px-6 py-4 whitespace-nowrap flex items-center">
-                          <img 
-                            src="{% if founder.image %}{{ founder.image.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
-                            alt="{{ founder.user.get_full_name }}" 
-                            class="h-8 w-8 rounded-full object-cover mr-3"
-                          >
-                          <span class="text-gray-800 font-medium">{{ founder.user.get_full_name }}</span>
-                        </td>
-                        <td class="px-6 py-4">{{ founder.user.email }}</td>
-                        <td class="px-6 py-4">Founder</td>
-                        <td class="px-6 py-4">
-                            <span class="bg-green-100 text-green-800 text-xs font-medium px-3 py-1 rounded-full">Active</span>
-                        </td>
-                        <td class="px-6 py-4">
-                            <a href="javascript:void(0);" onclick="deleteItem(`{% url 'managers:delete_founder' founder.id %}`, '{{ founder.id }}', 'founder')" class="text-red-600 hover:text-red-900">Delete</a>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
+  <!-- ==================== 3. RECENTLY APPROVED LEAVES ==================== -->
+  {% if recent_approved_leaves %}
+  <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-slate-100">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Recently Approved Leaves</h2>
+        <p class="text-xs text-slate-500">Latest approved time-off across teams</p>
+      </div>
+      <a href="{% url 'managers:all_leave_history' %}" class="inline-flex items-center justify-center text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 px-4 py-2 rounded-xl whitespace-nowrap transition">View All History</a>
+    </div>
 
+    <div class="hidden md:block overflow-x-auto w-full">
+      <table class="w-full text-sm text-left text-slate-700">
+        <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+          <tr>
+            <th class="px-5 py-3">Staff Name</th>
+            <th class="px-4 py-3">From</th>
+            <th class="px-4 py-3">To</th>
+            {% include 'includes/leave_table_type_days_time_head.html' with th_class='px-4 py-3 whitespace-nowrap' %}
+            <th class="px-4 py-3">Approved By</th>
+            <th class="px-4 py-3">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for leave in recent_approved_leaves %}
+          <tr class="hover:bg-slate-50/80 transition"
+              x-show="matchesSearch('{{ leave.requester_name|escapejs }} {% if leave.employee %}{{ leave.employee.user.email|escapejs }}{% elif leave.manager %}{{ leave.manager.user.email|escapejs }}{% endif %} {{ leave.subject|default:''|escapejs }}')">
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <div class="flex items-center gap-3">
+                {% if leave.employee and leave.employee.image %}
+                  <img src="{{ leave.employee.image.url }}" alt="{{ leave.employee.user.get_full_name }}" class="h-8 w-8 rounded-full object-cover border border-slate-200">
+                {% elif leave.manager and leave.manager.image %}
+                  <img src="{{ leave.manager.image.url }}" alt="{{ leave.manager.user.get_full_name }}" class="h-8 w-8 rounded-full object-cover border border-slate-200">
+                {% else %}
+                  <div class="h-8 w-8 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center">
+                    {% if leave.employee %}{{ leave.employee.user.first_name|first|upper }}{{ leave.employee.user.last_name|first|upper|default:'' }}{% elif leave.manager %}{{ leave.manager.user.first_name|first|upper }}{{ leave.manager.user.last_name|first|upper|default:'' }}{% else %}?{% endif %}
+                  </div>
+                {% endif %}
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-900">
+                    {% if leave.employee %}{{ leave.employee.user.first_name }} {{ leave.employee.user.last_name }}{% elif leave.manager %}{{ leave.manager.user.first_name }} {{ leave.manager.user.last_name }}{% else %}Unknown{% endif %}
+                  </div>
+                  <div class="text-xs text-slate-500">
+                    {% if leave.employee %}{{ leave.employee.user.email }}{% elif leave.manager %}{{ leave.manager.user.email }}{% endif %}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">{{ leave.start_date|date:"d M Y" }}</td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">{{ leave.end_date|date:"d M Y" }}</td>
+            {% include 'includes/leave_table_type_days_time_cells.html' with leave=leave.leave_record td_class='px-4 py-3.5 whitespace-nowrap text-xs' %}
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs font-medium text-slate-700">{{ leave.approved_by_name|default:"—" }}</td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-2.5 py-1 rounded-full">Approved</span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="md:hidden divide-y divide-slate-100">
+      {% for leave in recent_approved_leaves %}
+      <div class="p-4 flex items-center justify-between gap-3"
+           x-show="matchesSearch('{{ leave.requester_name|escapejs }} {% if leave.employee %}{{ leave.employee.user.email|escapejs }}{% elif leave.manager %}{{ leave.manager.user.email|escapejs }}{% endif %}')">
+        <div class="min-w-0">
+          <p class="font-semibold text-slate-900 text-sm truncate">
+            {% if leave.employee %}{{ leave.employee.user.first_name }} {{ leave.employee.user.last_name }}{% elif leave.manager %}{{ leave.manager.user.first_name }} {{ leave.manager.user.last_name }}{% else %}Unknown{% endif %}
+          </p>
+          <p class="text-xs text-slate-500">{{ leave.start_date|date:"d M Y" }} – {{ leave.end_date|date:"d M Y" }}</p>
+          <p class="text-xs text-slate-500 mt-0.5">Approved by: {{ leave.approved_by_name|default:"—" }}</p>
+        </div>
+        <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold px-2.5 py-0.5 rounded-full flex-shrink-0">Approved</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- ==================== 4. MANAGERS LIST ==================== -->
+  <section id="managers-section" class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 sm:px-6 py-4 border-b border-slate-100">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Managers List</h2>
+        <p class="text-xs text-slate-500">Active reporting managers across departments</p>
+      </div>
+      <button type="button" @click="toggleSidebar('addManager')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 whitespace-nowrap self-start sm:self-auto">
+        <i class="fas fa-plus"></i>Add Manager
+      </button>
+    </div>
+
+    <div class="hidden md:block overflow-x-auto w-full">
+      <table class="w-full text-sm text-left text-slate-700">
+        <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+          <tr>
+            <th class="px-5 py-3">Manager Name</th>
+            <th class="px-4 py-3">Email</th>
+            <th class="px-4 py-3">Manager ID</th>
+            <th class="px-4 py-3">Role</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="managers-list-body" class="divide-y divide-slate-100">
+          {% for manager in managers %}
+          <tr data-id="{{ manager.id }}" class="hover:bg-slate-50/80 transition"
+              x-show="matchesSearch('{{ manager.user.get_full_name|escapejs }} {{ manager.user.email|escapejs }} {{ manager.manager_id|default:''|escapejs }} {{ manager.job_role|default:''|escapejs }}')">
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <a href="{% url 'managers:founder_manager_leave_detail' manager.id %}" class="flex items-center gap-3 group">
+                {% if manager.image %}
+                  <img src="{{ manager.image.url }}" alt="{{ manager.user.get_full_name }}" class="h-9 w-9 rounded-full object-cover border border-slate-200 flex-shrink-0">
+                {% else %}
+                  <div class="h-9 w-9 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                    {{ manager.user.first_name|first|upper }}{{ manager.user.last_name|first|upper|default:'' }}
+                  </div>
+                {% endif %}
+                <span class="font-semibold text-slate-900 group-hover:text-indigo-600 transition">{{ manager.user.get_full_name }}</span>
+              </a>
+            </td>
+            <td class="px-4 py-3.5 text-slate-600">{{ manager.user.email }}</td>
+            <td class="px-4 py-3.5 font-mono text-xs text-slate-700">{{ manager.manager_id|default:"N/A" }}</td>
+            <td class="px-4 py-3.5 text-slate-600">{{ manager.job_role|default:manager.designation|default:"Manager" }}</td>
+            <td class="px-4 py-3.5">
+              <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-2.5 py-0.5 rounded-full">Active</span>
+            </td>
+            <td class="px-4 py-3.5 text-right">
+              <button type="button"
+                      @click.stop="openRowMenu($event, {
+                        key: 'mgr-{{ manager.id }}',
+                        leaveUrl: '{% url 'managers:founder_manager_leave_detail' manager.id %}',
+                        profileUrl: '{% url 'managers:manager_full_details' manager.id %}',
+                        moveUrl: '{% url 'managers:move_manager_to_previous' manager.id %}',
+                        id: '{{ manager.id }}',
+                        type: 'manager',
+                        name: '{{ manager.user.get_full_name|default:manager.user.email|escapejs }}'
+                      })"
+                      aria-label="Manager actions"
+                      class="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"></path>
+                </svg>
+              </button>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-8 text-slate-400 text-sm">No managers found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div class="md:hidden divide-y divide-slate-100">
+      {% for manager in managers %}
+      <div class="p-4 space-y-2.5"
+           x-show="matchesSearch('{{ manager.user.get_full_name|escapejs }} {{ manager.user.email|escapejs }} {{ manager.manager_id|default:''|escapejs }}')">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            {% if manager.image %}
+              <img src="{{ manager.image.url }}" class="w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0">
+            {% else %}
+              <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                {{ manager.user.first_name|first|upper }}{{ manager.user.last_name|first|upper|default:'' }}
+              </div>
+            {% endif %}
+            <div class="min-w-0">
+              <a href="{% url 'managers:founder_manager_leave_detail' manager.id %}" class="font-semibold text-slate-900 text-sm block truncate">{{ manager.user.get_full_name }}</a>
+              <p class="text-xs text-slate-500 truncate">{{ manager.user.email }}</p>
+              <p class="text-[11px] text-slate-400">ID: {{ manager.manager_id|default:"N/A" }} · {{ manager.job_role|default:manager.designation|default:"Manager" }}</p>
+            </div>
+          </div>
+          <button type="button"
+                  @click.stop="openRowMenu($event, {
+                    key: 'mgr-m-{{ manager.id }}',
+                    leaveUrl: '{% url 'managers:founder_manager_leave_detail' manager.id %}',
+                    profileUrl: '{% url 'managers:manager_full_details' manager.id %}',
+                    moveUrl: '{% url 'managers:move_manager_to_previous' manager.id %}',
+                    id: '{{ manager.id }}',
+                    type: 'manager',
+                    name: '{{ manager.user.get_full_name|default:manager.user.email|escapejs }}'
+                  })"
+                  aria-label="Manager actions"
+                  class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 flex-shrink-0">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      {% empty %}
+      <div class="p-6 text-center text-sm text-slate-400">No managers found.</div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ==================== 5. EMPLOYEES LIST ==================== -->
+  <section id="employees-section" class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-slate-100">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Employees List</h2>
+        <p class="text-xs text-slate-500">Active staff directory and reporting structure</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="{% url 'managers:previous_employees' %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 px-3 py-2 rounded-xl whitespace-nowrap transition">
+          <i class="fas fa-user-clock"></i>
+          <span>Previous Employees{% if previous_employees_count %} ({{ previous_employees_count }}){% endif %}</span>
+        </a>
+        <a href="{% url 'managers:employees_list' %}" class="inline-flex items-center justify-center text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 px-4 py-2 rounded-xl whitespace-nowrap transition">
+          View All
+        </a>
+      </div>
+    </div>
+
+    <div class="hidden md:block overflow-x-auto w-full">
+      <table class="w-full text-sm text-left text-slate-700">
+        <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+          <tr>
+            <th class="px-5 py-3">Employee Name</th>
+            <th class="px-4 py-3">Email</th>
+            <th class="px-4 py-3">Employee ID</th>
+            <th class="px-4 py-3">Department</th>
+            <th class="px-4 py-3">Manager</th>
+            <th class="px-4 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for item in employees %}
+          {% with employee=item.profile %}
+          <tr class="hover:bg-slate-50/80 transition"
+              x-show="matchesSearch('{{ employee.user.get_full_name|escapejs }} {{ employee.user.email|escapejs }} {{ item.display_id|default:''|escapejs }} {{ item.display_dept|default:''|escapejs }} {{ item.display_manager|default:''|escapejs }}')">
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <div class="flex items-center gap-3">
+                {% if item.display_image_url %}
+                  <img src="{{ item.display_image_url }}" alt="{{ employee.user.get_full_name }}" class="h-9 w-9 rounded-full object-cover border border-slate-200 flex-shrink-0">
+                {% else %}
+                  <div class="h-9 w-9 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                    {{ item.display_initials }}
+                  </div>
+                {% endif %}
+                <div class="min-w-0">
+                  {% if item.is_manager %}
+                    <span class="font-semibold text-slate-900 block">{{ employee.user.get_full_name }} <span class="text-xs text-indigo-600 font-medium">(Manager)</span></span>
+                  {% else %}
+                    <a href="{% url 'managers:founder_employee_leave_detail' employee.id %}" class="font-semibold text-slate-900 hover:text-indigo-600 transition block">
+                      {{ employee.user.get_full_name }}
+                    </a>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 text-slate-600">{{ employee.user.email }}</td>
+            <td class="px-4 py-3.5 font-mono text-xs text-slate-700">{{ item.display_id|default:"N/A" }}</td>
+            <td class="px-4 py-3.5 text-slate-600">{{ item.display_dept|default:"-" }}</td>
+            <td class="px-4 py-3.5 text-slate-600">{{ item.display_manager|default:"-" }}</td>
+            <td class="px-4 py-3.5 text-right">
+              {% if not item.is_manager %}
+                <button type="button"
+                        @click.stop="openRowMenu($event, {
+                          key: 'emp-{{ employee.id }}',
+                          leaveUrl: '{% url 'managers:founder_employee_leave_detail' employee.id %}',
+                          profileUrl: '{% url 'managers:details' employee.id %}',
+                          moveUrl: '{% url 'managers:move_employee_to_previous' employee.id %}',
+                          id: '{{ employee.id }}',
+                          type: 'employee',
+                          name: '{{ employee.user.get_full_name|default:employee.user.email|escapejs }}'
+                        })"
+                        aria-label="Employee actions"
+                        class="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"></path>
+                  </svg>
+                </button>
+              {% endif %}
+            </td>
+          </tr>
+          {% endwith %}
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-8 text-slate-400 text-sm">No employees found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div class="md:hidden divide-y divide-slate-100">
+      {% for item in employees %}
+      {% with employee=item.profile %}
+      <div class="p-4 flex items-start justify-between gap-2"
+           x-show="matchesSearch('{{ employee.user.get_full_name|escapejs }} {{ employee.user.email|escapejs }} {{ item.display_id|default:''|escapejs }} {{ item.display_dept|default:''|escapejs }}')">
+        <div class="flex items-center gap-3 min-w-0">
+          {% if item.display_image_url %}
+            <img src="{{ item.display_image_url }}" class="w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0">
+          {% else %}
+            <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center flex-shrink-0">{{ item.display_initials }}</div>
+          {% endif %}
+          <div class="min-w-0">
+            {% if item.is_manager %}
+              <p class="font-semibold text-slate-900 text-sm truncate">{{ employee.user.get_full_name }} (Manager)</p>
+            {% else %}
+              <a href="{% url 'managers:founder_employee_leave_detail' employee.id %}" class="font-semibold text-slate-900 text-sm block truncate">{{ employee.user.get_full_name }}</a>
+            {% endif %}
+            <p class="text-xs text-slate-500 truncate">{{ employee.user.email }}</p>
+            <p class="text-[11px] text-slate-400 truncate">ID: {{ item.display_id|default:"N/A" }}{% if item.display_dept %} · {{ item.display_dept }}{% endif %}</p>
+          </div>
+        </div>
+        {% if not item.is_manager %}
+          <button type="button"
+                  @click.stop="openRowMenu($event, {
+                    key: 'emp-m-{{ employee.id }}',
+                    leaveUrl: '{% url 'managers:founder_employee_leave_detail' employee.id %}',
+                    profileUrl: '{% url 'managers:details' employee.id %}',
+                    moveUrl: '{% url 'managers:move_employee_to_previous' employee.id %}',
+                    id: '{{ employee.id }}',
+                    type: 'employee',
+                    name: '{{ employee.user.get_full_name|default:employee.user.email|escapejs }}'
+                  })"
+                  aria-label="Employee actions"
+                  class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 flex-shrink-0">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"></path>
+            </svg>
+          </button>
+        {% endif %}
+      </div>
+      {% endwith %}
+      {% empty %}
+      <div class="p-6 text-center text-sm text-slate-400">No employees found.</div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ==================== 6. FOUNDERS LIST ==================== -->
+  <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 sm:px-6 py-4 border-b border-slate-100">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Founders List</h2>
+        <p class="text-xs text-slate-500">Executive admins with full workspace visibility</p>
+      </div>
+      <button type="button" @click="toggleSidebar('addFounder')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 whitespace-nowrap self-start sm:self-auto">
+        <i class="fas fa-plus"></i>Add Founder
+      </button>
+    </div>
+
+    <div class="hidden md:block overflow-x-auto w-full">
+      <table class="w-full text-sm text-left text-slate-700">
+        <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+          <tr>
+            <th class="px-5 py-3">Founder Name</th>
+            <th class="px-4 py-3">Email</th>
+            <th class="px-4 py-3">Role</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="founders-list-body" class="divide-y divide-slate-100">
+          {% for founder in founders %}
+          <tr data-id="{{ founder.id }}" class="hover:bg-slate-50/80 transition"
+              x-show="matchesSearch('{{ founder.user.get_full_name|escapejs }} {{ founder.user.email|escapejs }}')">
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <div class="flex items-center gap-3">
+                {% if founder.image %}
+                  <img src="{{ founder.image.url }}" alt="{{ founder.user.get_full_name }}" class="h-9 w-9 rounded-full object-cover border border-slate-200">
+                {% else %}
+                  <div class="h-9 w-9 rounded-full bg-slate-800 text-white text-xs font-bold flex items-center justify-center">
+                    {{ founder.user.first_name|first|upper }}{{ founder.user.last_name|first|upper|default:'' }}
+                  </div>
+                {% endif %}
+                <span class="font-semibold text-slate-900">{{ founder.user.get_full_name }}</span>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 text-slate-600">{{ founder.user.email }}</td>
+            <td class="px-4 py-3.5 text-slate-600">{{ founder.designation|default:"Founder" }}</td>
+            <td class="px-4 py-3.5">
+              <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-2.5 py-0.5 rounded-full">Active</span>
+            </td>
+            <td class="px-4 py-3.5 text-right">
+              <a href="javascript:void(0);" onclick="deleteItem(`{% url 'managers:delete_founder' founder.id %}`, '{{ founder.id }}', 'founder')" class="text-rose-600 hover:text-rose-800 font-medium text-xs">Delete</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="md:hidden divide-y divide-slate-100">
+      {% for founder in founders %}
+      <div class="p-4 flex items-center justify-between gap-3"
+           x-show="matchesSearch('{{ founder.user.get_full_name|escapejs }} {{ founder.user.email|escapejs }}')">
+        <div class="min-w-0">
+          <p class="font-semibold text-slate-900 text-sm truncate">{{ founder.user.get_full_name }}</p>
+          <p class="text-xs text-slate-500 truncate">{{ founder.user.email }}</p>
+        </div>
+        <a href="javascript:void(0);" onclick="deleteItem(`{% url 'managers:delete_founder' founder.id %}`, '{{ founder.id }}', 'founder')" class="text-rose-600 font-semibold text-xs px-2.5 py-1 rounded-lg bg-rose-50 flex-shrink-0">Delete</a>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+</main>
+
+<!-- Floating Overflow-Safe 3-Dots Action Menu (Fixed to viewport so tables/cards never clip or overflow) -->
+<div x-show="rowMenu.open"
+     x-cloak
+     @click.away="closeActionMenu()"
+     :style="'position:fixed; top:' + rowMenu.top + 'px; right:' + rowMenu.right + 'px;'"
+     class="w-56 rounded-xl shadow-xl bg-white ring-1 ring-slate-200 z-50 py-1.5 text-left">
+  <a :href="rowMenu.leaveUrl" class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+    <i class="fas fa-calendar-alt w-4 text-indigo-500"></i>View Leave &amp; Profile
+  </a>
+  <a :href="rowMenu.profileUrl" class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+    <i class="fas fa-id-card w-4 text-slate-400"></i>Full Personal Details
+  </a>
+  <div class="border-t border-slate-100 my-1"></div>
+  <button type="button"
+          @click="triggerMoveToPrevious()"
+          class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-sm text-amber-700 hover:bg-amber-50 font-semibold">
+    <i class="fas fa-user-minus w-4"></i>Move to Previous Employees
+  </button>
 </div>
 
-  <!-- Add Manager Sidebar -->
-  <div x-show="isSidebarOpen('addManager')" @keydown.escape.window="closeSidebar()" x-cloak class="fixed inset-0 overflow-hidden z-50">
-    <div class="absolute inset-0 overflow-hidden">
-      <div x-show="isSidebarOpen('addManager')" x-transition:enter="ease-in-out duration-500" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in-out duration-500" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="absolute inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="closeSidebar()"></div>
-      <section class="absolute inset-y-0 right-0 pl-10 max-w-full flex">
-        <div x-show="isSidebarOpen('addManager')" x-transition:enter="transform transition ease-in-out duration-500 sm:duration-700" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transform transition ease-in-out duration-500 sm:duration-700" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full" class="w-screen max-w-md">
-          <div class="h-full flex flex-col bg-white shadow-xl">
-            <div class="flex-1 h-0 overflow-y-auto">
-              <div class="py-6 px-4 bg-gray-800 sm:px-6">
-                <div class="flex items-center justify-between">
-                  <h2 class="text-lg font-medium text-white">Add Manager</h2>
-                  <div class="ml-3 h-7 flex items-center">
-                    <button @click="closeSidebar()" class="bg-gray-800 rounded-md text-gray-300 hover:text-white focus:outline-none focus:ring-2 focus:ring-white">
-                      <span class="sr-only">Close panel</span>
-                      <svg class="h-6 w-6" x-description="Heroicon name: outline/x" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                      </svg>
-                    </button>
+<!-- ==================== ADD MANAGER DRAWER ==================== -->
+<div x-show="isSidebarOpen('addManager')" @keydown.escape.window="closeSidebar()" x-cloak class="fixed inset-0 overflow-hidden z-50">
+  <div class="absolute inset-0 overflow-hidden">
+    <div x-show="isSidebarOpen('addManager')" x-transition.opacity class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" @click="closeSidebar()"></div>
+    <section class="absolute inset-y-0 right-0 sm:pl-10 max-w-full flex">
+      <div x-show="isSidebarOpen('addManager')"
+           x-transition:enter="transform transition ease-in-out duration-300"
+           x-transition:enter-start="translate-x-full"
+           x-transition:enter-end="translate-x-0"
+           x-transition:leave="transform transition ease-in-out duration-300"
+           x-transition:leave-start="translate-x-0"
+           x-transition:leave-end="translate-x-full"
+           class="w-screen max-w-md">
+        <div class="h-full flex flex-col bg-white shadow-2xl">
+          <div class="py-5 px-5 bg-slate-900 text-white flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold">Add Manager</h2>
+              <p class="text-xs text-slate-400">Create a reporting manager account</p>
+            </div>
+            <button type="button" @click="closeSidebar()" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="flex-1 overflow-y-auto p-5 sm:p-6">
+            <form id="addManagerForm" action="{% url 'managers:add_manager' %}" method="post" enctype="multipart/form-data" class="space-y-4">
+              {% csrf_token %}
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Manager ID (Employee ID) *</label>
+                <input type="text" name="manager_id" id="manager_id_manager" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">First Name *</label>
+                  <input type="text" name="first_name" id="first_name_manager" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Last Name *</label>
+                  <input type="text" name="last_name" id="last_name_manager" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
+                <input type="email" name="email" id="email_manager" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Phone *</label>
+                <input type="text" name="phone" id="phone_manager" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+                <input type="password" name="password" id="password_manager" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Joining Date *</label>
+                  <input type="date" name="joining_date" id="joining_date_manager" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Job Role *</label>
+                  <input type="text" name="job_role" id="job_role_manager" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Profile Image</label>
+                <input type="file" name="image" id="image_manager" class="w-full text-xs text-slate-500 border border-slate-300 rounded-xl bg-slate-50 p-2 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Manual Carry-forward Grant</label>
+                <input type="number" name="carryforward_granted" id="carryforward_granted_manager" value="0" min="0" max="18" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                <p class="mt-1 text-[11px] text-slate-500">Initial carry-forward leaves (expire March 31st).</p>
+              </div>
+              <div class="pt-4">
+                <button type="submit" class="submit-btn no-loader w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-5 rounded-xl shadow-sm transition">
+                  <span class="btn-text">Add Manager</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ==================== ADD FOUNDER DRAWER ==================== -->
+<div x-show="isSidebarOpen('addFounder')" @keydown.escape.window="closeSidebar()" x-cloak class="fixed inset-0 overflow-hidden z-50">
+  <div class="absolute inset-0 overflow-hidden">
+    <div x-show="isSidebarOpen('addFounder')" x-transition.opacity class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" @click="closeSidebar()"></div>
+    <section class="absolute inset-y-0 right-0 sm:pl-10 max-w-full flex">
+      <div x-show="isSidebarOpen('addFounder')"
+           x-transition:enter="transform transition ease-in-out duration-300"
+           x-transition:enter-start="translate-x-full"
+           x-transition:enter-end="translate-x-0"
+           x-transition:leave="transform transition ease-in-out duration-300"
+           x-transition:leave-start="translate-x-0"
+           x-transition:leave-end="translate-x-full"
+           class="w-screen max-w-md">
+        <div class="h-full flex flex-col bg-white shadow-2xl">
+          <div class="py-5 px-5 bg-slate-900 text-white flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold">Add Founder</h2>
+              <p class="text-xs text-slate-400">Create a founder account</p>
+            </div>
+            <button type="button" @click="closeSidebar()" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="flex-1 overflow-y-auto p-5 sm:p-6">
+            <form method="post" action="{% url 'managers:add_founder' %}" enctype="multipart/form-data" @submit.prevent="submitAddFounderForm($event)" class="space-y-4">
+              {% csrf_token %}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">First Name *</label>
+                  <input type="text" id="first_name_founder" name="first_name" value="{{ first_name }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Last Name *</label>
+                  <input type="text" id="last_name_founder" name="last_name" value="{{ last_name }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
+                <input type="email" id="email_founder" name="email" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
+                <input type="tel" id="phone_founder" name="phone" value="{{ phone }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+                <input type="password" id="password_founder" name="password" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Joining Date *</label>
+                  <input type="date" id="joining_date_founder" name="joining_date" value="{{ joining_date }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Job Role *</label>
+                  <input type="text" id="job_role_founder" name="job_role" value="{{ job_role }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Profile Image</label>
+                <input type="file" id="image_founder" name="image" accept="image/*" class="w-full text-xs text-slate-500 border border-slate-300 rounded-xl bg-slate-50 p-2 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold">
+              </div>
+              <div class="pt-4">
+                <button type="submit" class="submit-btn no-loader w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl shadow-sm transition">
+                  <span class="btn-text">Submit</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ==================== ADD EMPLOYEE DRAWER ==================== -->
+<div x-show="isSidebarOpen('addEmployee')" @keydown.escape.window="closeSidebar()" x-cloak class="fixed inset-0 overflow-hidden z-50">
+  <div class="absolute inset-0 overflow-hidden">
+    <div x-show="isSidebarOpen('addEmployee')" x-transition.opacity class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" @click="closeSidebar()"></div>
+    <section class="absolute inset-y-0 right-0 sm:pl-10 max-w-full flex">
+      <div x-show="isSidebarOpen('addEmployee')"
+           x-transition:enter="transform transition ease-in-out duration-300"
+           x-transition:enter-start="translate-x-full"
+           x-transition:enter-end="translate-x-0"
+           x-transition:leave="transform transition ease-in-out duration-300"
+           x-transition:leave-start="translate-x-0"
+           x-transition:leave-end="translate-x-full"
+           class="w-screen max-w-2xl">
+        <div class="h-full flex flex-col bg-white shadow-2xl">
+          <div class="py-5 px-5 bg-slate-900 text-white flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold">Add Employee</h2>
+              <p class="text-xs text-slate-400">Onboard a new employee profile</p>
+            </div>
+            <button type="button" @click="closeSidebar()" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="flex-1 overflow-y-auto p-5 sm:p-6">
+            <form id="addEmployeeForm" method="POST" action="{% url 'managers:add_employe' %}" enctype="multipart/form-data" class="space-y-5">
+              {% csrf_token %}
+              <div class="bg-slate-50 border border-slate-200/80 p-4 rounded-2xl">
+                <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3">Personal Information</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">First Name *</label>
+                    <input type="text" name="first_name" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Last Name *</label>
+                    <input type="text" name="last_name" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
+                    <input type="email" name="email" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
+                    <input type="text" name="phone_number" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Gender *</label>
+                    <select name="gender" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                      <option value="M">Male</option>
+                      <option value="F">Female</option>
+                      <option value="O">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+                    <input type="password" name="password" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
                   </div>
                 </div>
               </div>
-              <div class="relative flex-1 py-6 px-4 sm:px-6">
-            <form id="addManagerForm" action="{% url 'managers:add_manager' %}" method="post" enctype="multipart/form-data" class="bg-white p-6 rounded-xl shadow-sm">
-  {% csrf_token %}
-  
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-    <!-- Manager ID -->
-    <div class="md:col-span-2">
-      <label for="manager_id" class="block text-sm font-semibold text-gray-700 mb-1">Manager ID (Employee ID)</label>
-      <input type="text" name="manager_id" id="manager_id_manager"
-             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
-             required>
-    </div>
 
-    <!-- First Name -->
-    <div>
-      <label for="first_name" class="block text-sm font-semibold text-gray-700 mb-1">First Name</label>
-      <input type="text" name="first_name" id="first_name_manager"
-             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
-             required>
-    </div>
-
-    <!-- Last Name -->
-    <div>
-      <label for="last_name" class="block text-sm font-semibold text-gray-700 mb-1">Last Name</label>
-      <input type="text" name="last_name" id="last_name_manager"
-             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
-             required>
-    </div>
-
-    <!-- Email -->
-    <div>
-      <label for="email" class="block text-sm font-semibold text-gray-700 mb-1">Email</label>
-      <input type="email" name="email" id="email_manager"
-             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
-             required>
-    </div>
-
-    <!-- Phone -->
-    <div>
-      <label for="phone" class="block text-sm font-semibold text-gray-700 mb-1">Phone</label>
-      <input type="text" name="phone" id="phone_manager"
-             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
-             required>
-    </div>
-
-    <!-- Password -->
-    <div>
-      <label for="password" class="block text-sm font-semibold text-gray-700 mb-1">Password</label>
-      <input type="password" name="password" id="password_manager"
-             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
-             required>
-    </div>
-
-    <!-- Profile Image -->
-    <div>
-      <label for="image" class="block text-sm font-semibold text-gray-700 mb-1">Profile Image</label>
-      <input type="file" name="image" id="image_manager"
-             class="w-full text-sm border border-gray-300 rounded-lg bg-gray-50 px-2 py-1 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition cursor-pointer">
-    </div>
-
-    <!-- Joining Date -->
-    <div>
-      <label for="joining_date" class="block text-sm font-semibold text-gray-700 mb-1">Joining Date</label>
-      <input type="date" name="joining_date" id="joining_date_manager"
-             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
-             required>
-    </div>
-
-    <!-- Job Role -->
-    <div>
-      <label for="job_role" class="block text-sm font-semibold text-gray-700 mb-1">Job Role</label>
-      <input type="text" name="job_role" id="job_role_manager"
-             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
-             required>
-    </div>
-
-    <!-- Carry-forward Leaves -->
-    <div class="md:col-span-2">
-      <label for="carryforward_granted" class="block text-sm font-semibold text-gray-700 mb-1">Manual Carry-forward Grant</label>
-      <input type="number" name="carryforward_granted" id="carryforward_granted_manager" value="0" min="0" max="18"
-             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
-      <p class="mt-1 text-xs text-gray-500 italic">Initial carry-forward leaves to be granted to this manager. These will expire on March 31st.</p>
-    </div>
-  </div>
-
-  <div class="mt-8 flex justify-end">
-    <button type="submit" class="submit-btn no-loader bg-gray-800 hover:bg-gray-900 text-white font-semibold px-6 py-2.5 rounded-lg shadow-sm transition focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-      <span class="btn-text">Add Manager</span>
-    </button>
-  </div>
-</form>
-
-
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <!-- Add Founder Sidebar -->
-  <div x-show="isSidebarOpen('addFounder')" @keydown.escape.window="closeSidebar()" x-cloak class="fixed inset-0 overflow-hidden z-50">
-    <div class="absolute inset-0 overflow-hidden">
-      <div x-show="isSidebarOpen('addFounder')" x-transition:enter="ease-in-out duration-500" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in-out duration-500" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="absolute inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="closeSidebar()"></div>
-      <section class="absolute inset-y-0 right-0 pl-10 max-w-full flex">
-        <div x-show="isSidebarOpen('addFounder')" x-transition:enter="transform transition ease-in-out duration-500 sm:duration-700" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transform transition ease-in-out duration-500 sm:duration-700" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full" class="w-screen max-w-md">
-          <div class="h-full flex flex-col bg-white shadow-xl">
-            <div class="flex-1 h-0 overflow-y-auto">
-              <div class="py-6 px-4 bg-gray-800 sm:px-6">
-                <div class="flex items-center justify-between">
-                  <h2 class="text-lg font-medium text-white">Add Founder</h2>
-                  <div class="ml-3 h-7 flex items-center">
-                    <button @click="closeSidebar()" class="bg-gray-800 rounded-md text-gray-300 hover:text-white focus:outline-none focus:ring-2 focus:ring-white">
-                      <span class="sr-only">Close panel</span>
-                      <svg class="h-6 w-6" x-description="Heroicon name: outline/x" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                      </svg>
-                    </button>
-                    </div>
-                </div>
-              </div>
-              <div class="relative flex-1 py-6 px-4 sm:px-6">
-                <form method="post" action="{% url 'managers:add_founder' %}" enctype="multipart/form-data" @submit.prevent="submitAddFounderForm($event)" class="bg-white p-6 rounded-lg">
-                    {% csrf_token %}
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label for="first_name" class="block text-gray-700 font-medium mb-2">First Name</label>
-                            <input type="text" id="first_name_founder" name="first_name" value="{{ first_name }}" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring focus:ring-blue-300">
-                        </div>
-                        <div>
-                            <label for="last_name" class="block text-gray-700 font-medium mb-2">Last Name</label>
-                            <input type="text" id="last_name_founder" name="last_name" value="{{ last_name }}" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring focus:ring-blue-300">
-                        </div>
-                    </div>
-                    <div class="mt-4">
-                        <label for="email" class="block text-gray-700 font-medium mb-2">Email</label>
-                        <input type="email" id="email_founder" name="email" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring focus:ring-blue-300">
-                    </div>
-                    <div class="mt-4">
-                        <label for="phone" class="block text-gray-700 font-medium mb-2">Phone Number</label>
-                        <input type="tel" id="phone_founder" name="phone" value="{{ phone }}" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring focus:ring-blue-300">
-                    </div>
-                    <div class="mt-4">
-                        <label for="password" class="block text-gray-700 font-medium mb-2">Password</label>
-                        <input type="password" id="password_founder" name="password" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring focus:ring-blue-300">
-                    </div>
-                    <div class="mt-4">
-                        <label for="image" class="block text-gray-700 font-medium mb-2">Profile Image</label>
-                        <input type="file" id="image_founder" name="image" accept="image/*" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring focus:ring-blue-300">
-                    </div>
-                    <div class="mt-4">
-                        <label for="joining_date" class="block text-gray-700 font-medium mb-2">Joining Date</label>
-                        <input type="date" id="joining_date_founder" name="joining_date" value="{{ joining_date }}" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring focus:ring-blue-300">
-                    </div>
-                    <div class="mt-4">
-                        <label for="job_role" class="block text-gray-700 font-medium mb-2">Job Role</label>
-                        <input type="text" id="job_role_founder" name="job_role" value="{{ job_role }}" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring focus:ring-blue-300">
-                    </div>
-                    <div class="mt-6 text-center">
-                        <button type="submit" class="submit-btn no-loader w-full bg-gray-800 text-white py-2 rounded-lg hover:bg-gray-900 focus:outline-none focus:ring focus:ring-blue-300">
-                            <span class="btn-text">Submit</span>
-                        </button>
-                    </div>
-                </form>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <!-- Add Employee Sidebar -->
-  <div x-show="isSidebarOpen('addEmployee')" @keydown.escape.window="closeSidebar()" x-cloak class="fixed inset-0 overflow-hidden z-50">
-    <div class="absolute inset-0 overflow-hidden">
-      <div x-show="isSidebarOpen('addEmployee')" x-transition:enter="ease-in-out duration-500" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in-out duration-500" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="absolute inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="closeSidebar()"></div>
-      <section class="absolute inset-y-0 right-0 pl-10 max-w-full flex">
-        <div x-show="isSidebarOpen('addEmployee')" x-transition:enter="transform transition ease-in-out duration-500 sm:duration-700" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transform transition ease-in-out duration-500 sm:duration-700" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full" class="w-screen max-w-2xl">
-          <div class="h-full flex flex-col bg-white shadow-xl">
-            <div class="flex-1 h-0 overflow-y-auto">
-              <div class="py-6 px-4 bg-gray-800 sm:px-6">
-                <div class="flex items-center justify-between">
-                  <h2 class="text-lg font-medium text-white">Add Employee</h2>
-                  <div class="ml-3 h-7 flex items-center">
-                    <button @click="closeSidebar()" class="bg-gray-800 rounded-md text-gray-300 hover:text-white focus:outline-none focus:ring-2 focus:ring-white">
-                      <span class="sr-only">Close panel</span>
-                      <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                      </svg>
-                    </button>
+              <div class="bg-slate-50 border border-slate-200/80 p-4 rounded-2xl">
+                <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3">Employment Details</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Employee ID *</label>
+                    <input type="text" name="employe_id" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Department</label>
+                    <input type="text" name="department" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Designation</label>
+                    <input type="text" name="designation" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Joining</label>
+                    <input type="date" name="date_of_joining" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Employment Type</label>
+                    <select name="employment_Type" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                      <option value="Full-Time">Full-Time</option>
+                      <option value="Part-Time">Part-Time</option>
+                      <option value="Contract">Contract</option>
+                      <option value="Internship">Internship</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Work Location</label>
+                    <input type="text" name="work_location" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Profile Image</label>
+                    <input type="file" name="image" accept="image/*" class="w-full text-xs text-slate-500 border border-slate-300 rounded-xl bg-white p-2 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Carry-forward Grant</label>
+                    <input type="number" name="carryforward_granted" value="0" min="0" max="18" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
                   </div>
                 </div>
               </div>
-              <div class="relative flex-1 py-6 px-4 sm:px-6">
-                <form id="addEmployeeForm" method="POST" action="{% url 'managers:add_employe' %}" enctype="multipart/form-data" class="space-y-6">
-                    {% csrf_token %}
-                    
-                    <!-- Personal Information -->
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <h3 class="text-sm font-bold text-gray-700 uppercase mb-4">Personal Information</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">First Name *</label>
-                                <input type="text" name="first_name" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Last Name *</label>
-                                <input type="text" name="last_name" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Email *</label>
-                                <input type="email" name="email" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Phone Number *</label>
-                                <input type="text" name="phone_number" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Gender *</label>
-                                <select name="gender" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                                    <option value="M">Male</option>
-                                    <option value="F">Female</option>
-                                    <option value="O">Other</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Password *</label>
-                                <input type="password" name="password" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                        </div>
-                    </div>
 
-                    <!-- Employment Details -->
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <h3 class="text-sm font-bold text-gray-700 uppercase mb-4">Employment Details</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Employee ID *</label>
-                                <input type="text" name="employe_id" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Department</label>
-                                <input type="text" name="department" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Designation</label>
-                                <input type="text" name="designation" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Date of Joining</label>
-                                <input type="date" name="date_of_joining" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Employment Type</label>
-                                <select name="employment_Type" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                                    <option value="Full-Time">Full-Time</option>
-                                    <option value="Part-Time">Part-Time</option>
-                                    <option value="Contract">Contract</option>
-                                    <option value="Internship">Internship</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Work Location</label>
-                                <input type="text" name="work_location" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Profile Image</label>
-                                <input type="file" name="image" accept="image/*" class="mt-1 block w-full text-sm border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Carry-forward Grant</label>
-                                <input type="number" name="carryforward_granted" value="0" min="0" max="18" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mt-6">
-                        <button type="submit" class="submit-btn no-loader w-full bg-gray-800 text-white py-3 rounded-lg font-bold hover:bg-gray-900 transition-colors">
-                            <span class="btn-text">Add Employee</span>
-                        </button>
-                    </div>
-                </form>
-              </div>
-            </div>
+              <button type="submit" class="submit-btn no-loader w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-semibold transition shadow-sm">
+                <span class="btn-text">Add Employee</span>
+              </button>
+            </form>
           </div>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
   </div>
+</div>
 
-  <script>
-    
-    function founderDashboard() {
-      return {
-        activeSidebar: null,
+<script>
+  const FOUNDER_SEARCH_DIRECTORY = [
+    {% for item in employees %}
+    {% with employee=item.profile %}
+    {
+      key: 'emp-{{ employee.id }}-{% if item.is_manager %}mgr{% else %}emp{% endif %}',
+      roleType: '{% if item.is_manager %}Manager{% else %}Employee{% endif %}',
+      name: '{{ employee.user.get_full_name|default:employee.user.email|escapejs }}',
+      email: '{{ employee.user.email|escapejs }}',
+      code: '{{ item.display_id|default:""|escapejs }}',
+      dept: '{{ item.display_dept|default:""|escapejs }}',
+      manager: '{{ item.display_manager|default:""|escapejs }}',
+      initials: '{{ item.display_initials|default:"ST"|escapejs }}',
+      imageUrl: '{% if item.display_image_url %}{{ item.display_image_url|escapejs }}{% endif %}',
+      subtitle: '{{ item.display_id|default:"No ID"|escapejs }} · {{ item.display_dept|default:employee.user.email|escapejs }}',
+      meta: 'ID: {{ item.display_id|default:"N/A"|escapejs }}{% if item.display_dept %} · {{ item.display_dept|escapejs }}{% endif %}{% if item.display_manager %} · Mgr: {{ item.display_manager|escapejs }}{% endif %}',
+      leaveUrl: '{% if item.is_manager %}#managers-section{% else %}{% url "managers:founder_employee_leave_detail" employee.id %}{% endif %}',
+      profileUrl: '{% if item.is_manager %}#managers-section{% else %}{% url "managers:details" employee.id %}{% endif %}',
+      searchBlob: '{{ employee.user.get_full_name|escapejs }} {{ employee.user.email|escapejs }} {{ item.display_id|default:""|escapejs }} {{ item.display_dept|default:""|escapejs }} {{ item.display_manager|default:""|escapejs }}'
+    },
+    {% endwith %}
+    {% endfor %}
+    {% for manager in managers %}
+    {
+      key: 'mgr-{{ manager.id }}',
+      roleType: 'Manager',
+      name: '{{ manager.user.get_full_name|default:manager.user.email|escapejs }}',
+      email: '{{ manager.user.email|escapejs }}',
+      code: '{{ manager.manager_id|default:""|escapejs }}',
+      dept: '{{ manager.job_role|default:manager.designation|default:"Manager"|escapejs }}',
+      manager: '',
+      initials: '{{ manager.user.first_name|first|upper|escapejs }}{{ manager.user.last_name|first|upper|default:""|escapejs }}',
+      imageUrl: '{% if manager.image %}{{ manager.image.url|escapejs }}{% endif %}',
+      subtitle: '{{ manager.manager_id|default:"Manager"|escapejs }} · {{ manager.user.email|escapejs }}',
+      meta: 'ID: {{ manager.manager_id|default:"N/A"|escapejs }} · {{ manager.job_role|default:manager.designation|default:"Manager"|escapejs }}',
+      leaveUrl: '{% url "managers:founder_manager_leave_detail" manager.id %}',
+      profileUrl: '{% url "managers:manager_full_details" manager.id %}',
+      searchBlob: '{{ manager.user.get_full_name|escapejs }} {{ manager.user.email|escapejs }} {{ manager.manager_id|default:""|escapejs }} {{ manager.job_role|default:""|escapejs }} {{ manager.designation|default:""|escapejs }}'
+    },
+    {% endfor %}
+    {% for founder in founders %}
+    {
+      key: 'fdr-{{ founder.id }}',
+      roleType: 'Founder',
+      name: '{{ founder.user.get_full_name|default:founder.user.email|escapejs }}',
+      email: '{{ founder.user.email|escapejs }}',
+      code: '',
+      dept: '{{ founder.designation|default:"Founder"|escapejs }}',
+      manager: '',
+      initials: '{{ founder.user.first_name|first|upper|escapejs }}{{ founder.user.last_name|first|upper|default:""|escapejs }}',
+      imageUrl: '{% if founder.image %}{{ founder.image.url|escapejs }}{% endif %}',
+      subtitle: '{{ founder.designation|default:"Founder"|escapejs }} · {{ founder.user.email|escapejs }}',
+      meta: '{{ founder.designation|default:"Founder"|escapejs }}',
+      leaveUrl: '#founders-list-body',
+      profileUrl: '#founders-list-body',
+      searchBlob: '{{ founder.user.get_full_name|escapejs }} {{ founder.user.email|escapejs }} {{ founder.designation|default:""|escapejs }}'
+    },
+    {% endfor %}
+  ];
+
+  function founderDashboard() {
+    return {
+      activeSidebar: null,
+      open: false,
+      addMenuOpen: false,
+      sidebarOpen: false,
+      searchQuery: '',
+      searchOpen: false,
+      searchActiveIdx: -1,
+      rowMenu: {
         open: false,
-        addMenuOpen: false,
-        sidebarOpen: false,
-        openSidebar(sidebarName) {
-          this.activeSidebar = sidebarName;
-        },
-        closeSidebar() {
-          this.activeSidebar = null;
-        },
-        isSidebarOpen(sidebarName) {
-          return this.activeSidebar === sidebarName;
-        },
-        toggleSidebar(sidebarName) {
-            if (this.activeSidebar === sidebarName) {
-                this.activeSidebar = null;
-            } else {
-                this.activeSidebar = sidebarName;
-            }
-        },
-        submitAddFounderForm(event) {
-          const form = event.target;
-          const submitBtn = form.querySelector('.submit-btn');
-          const btnText = submitBtn.querySelector('.btn-text');
-          const originalText = btnText.textContent;
-          const formData = new FormData(form);
-
-          // Clear previous errors
-          form.querySelectorAll('.error-message').forEach(el => el.remove());
-
-          // Show loading state
-          submitBtn.disabled = true;
-          submitBtn.classList.add('btn-loading');
-          btnText.innerHTML = '<span class="spinner"></span>Processing...';
-
-          fetch(form.action, {
-            method: "POST",
-            headers: {
-              "X-CSRFToken": form.querySelector('[name=csrfmiddlewaretoken]').value,
-              "X-Requested-With": "XMLHttpRequest"
-            },
-            body: formData
-          })
-          .then(response => response.json())
-          .then(data => {
-            if (data.status === 'success') {
-              alert(data.message);
-              this.closeSidebar();
-              form.reset();
-
-              // Dynamically add the new founder to the table
-              const founder = data.founder;
-              const tableBody = document.getElementById('founders-list-body');
-              const newRow = document.createElement('tr');
-              newRow.setAttribute('data-id', founder.id);
-              newRow.innerHTML = `
-                <td class="px-6 py-4 whitespace-nowrap flex items-center">
-                  <img 
-                    src="${founder.image_url}" 
-                    alt="${founder.full_name}" 
-                    class="h-8 w-8 rounded-full object-cover mr-3"
-                  >
-                  <span class="text-gray-800 font-medium">${founder.full_name}</span>
-                </td>
-                <td class="px-6 py-4">${founder.email}</td>
-                <td class="px-6 py-4">Founder</td>
-                <td class="px-6 py-4">
-                    <span class="bg-green-100 text-green-800 text-xs font-medium px-3 py-1 rounded-full">Active</span>
-                </td>
-                <td class="px-6 py-4">
-                    <a href="javascript:void(0);" onclick="deleteItem('/managers/delete_founder/${founder.id}/', '${founder.id}', 'founder')" class="text-red-600 hover:text-red-900">Delete</a>
-                </td>
-              `;
-              tableBody.appendChild(newRow);
-
-            } else if (data.status === 'error' && data.errors) {
-              // Display validation errors
-              submitBtn.disabled = false;
-              submitBtn.classList.remove('btn-loading');
-              btnText.textContent = originalText;
-              
-              for (const [field, message] of Object.entries(data.errors)) {
-                const input = form.querySelector(`[name=${field}]`);
-                if (input) {
-                  const errorElement = document.createElement('p');
-                  errorElement.className = 'text-red-500 text-xs mt-1 error-message';
-                  errorElement.textContent = message;
-                  input.parentElement.appendChild(errorElement);
-                }
-              }
-            } else {
-              alert(data.message || "An unknown error occurred.");
-              submitBtn.disabled = false;
-              submitBtn.classList.remove('btn-loading');
-              btnText.textContent = originalText;
-            }
-          })
-          .catch(error => {
-            console.error("Error:", error);
-            alert("An error occurred while submitting the form.");
-            submitBtn.disabled = false;
-            submitBtn.classList.remove('btn-loading');
-            btnText.textContent = originalText;
-          });
+        key: null,
+        top: 0,
+        right: 16,
+        leaveUrl: '#',
+        profileUrl: '#',
+        moveUrl: '#',
+        id: '',
+        type: '',
+        name: ''
+      },
+      focusSearch() {
+        if (this.$refs.globalSearch) {
+          this.$refs.globalSearch.focus();
+          this.searchOpen = true;
         }
-      }
-    }
-
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
+      },
+      clearSearch() {
+        this.searchQuery = '';
+        this.searchOpen = false;
+        this.searchActiveIdx = -1;
+      },
+      getFilteredDirectory() {
+        const q = (this.searchQuery || '').trim().toLowerCase();
+        if (!q) return [];
+        return FOUNDER_SEARCH_DIRECTORY.filter(item =>
+          (item.searchBlob || '').toLowerCase().includes(q)
+        );
+      },
+      moveSearchSelection(delta) {
+        const list = this.getFilteredDirectory().slice(0, 8);
+        if (!list.length) {
+          this.searchActiveIdx = -1;
+          return;
         }
-        return cookieValue;
-    }
+        this.searchOpen = true;
+        if (this.searchActiveIdx < 0) {
+          this.searchActiveIdx = delta > 0 ? 0 : list.length - 1;
+        } else {
+          this.searchActiveIdx = (this.searchActiveIdx + delta + list.length) % list.length;
+        }
+      },
+      submitSearch() {
+        const list = this.getFilteredDirectory();
+        if (this.searchOpen && this.searchActiveIdx >= 0 && list[this.searchActiveIdx]) {
+          window.location.href = list[this.searchActiveIdx].leaveUrl;
+          return;
+        }
+        this.scrollToResults();
+      },
+      scrollToResults() {
+        this.searchOpen = false;
+        const el = document.getElementById('search-results-spotlight');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      },
+      matchesSearch(haystack) {
+        if (!this.searchQuery || !this.searchQuery.trim()) return true;
+        return (haystack || '').toLowerCase().includes(this.searchQuery.trim().toLowerCase());
+      },
+      openRowMenu(event, data) {
+        if (this.rowMenu.open && this.rowMenu.key === data.key) {
+          this.closeActionMenu();
+          return;
+        }
+        const rect = event.currentTarget.getBoundingClientRect();
+        const menuHeight = 148;
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const top = spaceBelow < menuHeight + 12
+          ? Math.max(8, rect.top - menuHeight - 6)
+          : rect.bottom + 6;
+        const right = Math.max(12, window.innerWidth - rect.right);
+        this.rowMenu = {
+          open: true,
+          key: data.key,
+          top: Math.round(top),
+          right: Math.round(right),
+          leaveUrl: data.leaveUrl,
+          profileUrl: data.profileUrl,
+          moveUrl: data.moveUrl,
+          id: data.id,
+          type: data.type,
+          name: data.name
+        };
+      },
+      closeActionMenu() {
+        this.rowMenu.open = false;
+      },
+      triggerMoveToPrevious() {
+        const { moveUrl, id, type, name } = this.rowMenu;
+        this.closeActionMenu();
+        moveToPrevious(moveUrl, id, type, name);
+      },
+      openSidebar(sidebarName) { this.activeSidebar = sidebarName; },
+      closeSidebar() { this.activeSidebar = null; },
+      isSidebarOpen(sidebarName) { return this.activeSidebar === sidebarName; },
+      toggleSidebar(sidebarName) {
+        this.activeSidebar = (this.activeSidebar === sidebarName) ? null : sidebarName;
+      },
+      submitAddFounderForm(event) {
+        const form = event.target;
+        const submitBtn = form.querySelector('.submit-btn');
+        const btnText = submitBtn.querySelector('.btn-text');
+        const originalText = btnText.textContent;
+        const formData = new FormData(form);
 
-    function deleteItem(url, id, type) {
-      if (confirm(`Are you sure you want to delete this ${type}?`)) {
-        fetch(url, {
-          method: 'POST',
+        form.querySelectorAll('.error-message').forEach(el => el.remove());
+        submitBtn.disabled = true;
+        submitBtn.classList.add('btn-loading');
+        btnText.innerHTML = '<span class="spinner"></span>Processing...';
+
+        fetch(form.action, {
+          method: "POST",
           headers: {
-            'X-CSRFToken': getCookie('csrftoken'),
-            'Content-Type': 'application/json'
+            "X-CSRFToken": form.querySelector('[name=csrfmiddlewaretoken]').value,
+            "X-Requested-With": "XMLHttpRequest"
           },
+          body: formData
         })
         .then(response => response.json())
         .then(data => {
           if (data.status === 'success') {
+            alert(data.message);
+            this.closeSidebar();
+            form.reset();
             location.reload();
+          } else if (data.status === 'error' && data.errors) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('btn-loading');
+            btnText.textContent = originalText;
+            for (const [field, message] of Object.entries(data.errors)) {
+              const input = form.querySelector(`[name=${field}]`);
+              if (input) {
+                const errorElement = document.createElement('p');
+                errorElement.className = 'text-rose-600 text-xs mt-1 error-message';
+                errorElement.textContent = message;
+                input.parentElement.appendChild(errorElement);
+              }
+            }
           } else {
-            alert(data.message || data.error || 'Delete failed.');
+            alert(data.message || "An unknown error occurred.");
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('btn-loading');
+            btnText.textContent = originalText;
           }
+        })
+        .catch(() => {
+          alert("An error occurred while submitting the form.");
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('btn-loading');
+          btnText.textContent = originalText;
         });
       }
     }
-  </script>
-<script>
-document.querySelector('#addManagerForm').addEventListener('submit', async function(e) {
+  }
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  function deleteItem(url, id, type) {
+    if (confirm(`Are you sure you want to delete this ${type}?`)) {
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': getCookie('csrftoken'),
+          'Content-Type': 'application/json'
+        },
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.status === 'success') {
+          location.reload();
+        } else {
+          alert(data.message || data.error || 'Delete failed.');
+        }
+      });
+    }
+  }
+
+  function moveToPrevious(url, id, type, name) {
+    const displayName = name || `this ${type}`;
+    if (confirm(`Move ${displayName} to Previous Employees? Their account will be deactivated while keeping their personal and leave records.`)) {
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': getCookie('csrftoken'),
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/json'
+        },
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.status === 'success') {
+          location.reload();
+        } else {
+          alert(data.message || data.error || 'Action failed.');
+        }
+      })
+      .catch(() => {
+        alert('Request failed. Please try again.');
+      });
+    }
+  }
+
+  document.querySelector('#addManagerForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     const form = this;
     const submitBtn = form.querySelector('.submit-btn');
@@ -1191,47 +1823,39 @@ document.querySelector('#addManagerForm').addEventListener('submit', async funct
     const originalText = btnText.textContent;
     const formData = new FormData(form);
 
-    // Show loading state
     submitBtn.disabled = true;
     submitBtn.classList.add('btn-loading');
     btnText.innerHTML = '<span class="spinner"></span>Processing...';
 
     try {
-        const response = await fetch("{% url 'managers:add_manager' %}", {
-            method: "POST",
-            body: formData,
-            headers: { 
-                "X-CSRFToken": "{{ csrf_token }}",
-                "X-Requested-With": "XMLHttpRequest"
-            }
-        });
-
-        const data = await response.json();
-        if (data.status === "success") {
-            alert(data.message || "Manager added successfully!");
-            form.reset();
-            // Close sidebar and reload
-            const alpineComponent = document.querySelector('[x-data="founderDashboard()"]');
-            if (alpineComponent && alpineComponent.__x) {
-                alpineComponent.__x.$data.closeSidebar();
-            }
-            setTimeout(() => location.reload(), 500);
-        } else {
-            alert(data.message);
-            submitBtn.disabled = false;
-            submitBtn.classList.remove('btn-loading');
-            btnText.textContent = originalText;
+      const response = await fetch("{% url 'managers:add_manager' %}", {
+        method: "POST",
+        body: formData,
+        headers: {
+          "X-CSRFToken": "{{ csrf_token }}",
+          "X-Requested-With": "XMLHttpRequest"
         }
-    } catch (error) {
-        console.error("Error:", error);
-        alert("An error occurred while submitting the form.");
+      });
+      const data = await response.json();
+      if (data.status === "success") {
+        alert(data.message || "Manager added successfully!");
+        form.reset();
+        setTimeout(() => location.reload(), 300);
+      } else {
+        alert(data.message);
         submitBtn.disabled = false;
         submitBtn.classList.remove('btn-loading');
         btnText.textContent = originalText;
+      }
+    } catch (error) {
+      alert("An error occurred while submitting the form.");
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('btn-loading');
+      btnText.textContent = originalText;
     }
-});
+  });
 
-document.querySelector('#addEmployeeForm').addEventListener('submit', async function(e) {
+  document.querySelector('#addEmployeeForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     const form = this;
     const submitBtn = form.querySelector('.submit-btn');
@@ -1239,45 +1863,37 @@ document.querySelector('#addEmployeeForm').addEventListener('submit', async func
     const originalText = btnText.textContent;
     const formData = new FormData(form);
 
-    // Show loading state
     submitBtn.disabled = true;
     submitBtn.classList.add('btn-loading');
     btnText.innerHTML = '<span class="spinner"></span>Processing...';
 
     try {
-        const response = await fetch("{% url 'managers:add_employe' %}", {
-            method: "POST",
-            body: formData,
-            headers: { 
-                "X-CSRFToken": "{{ csrf_token }}",
-                "X-Requested-With": "XMLHttpRequest"
-            }
-        });
-
-        const data = await response.json();
-        if (data.status === "success") {
-            alert(data.message || "Employee added successfully!");
-            form.reset();
-            // Close sidebar and reload
-            const alpineComponent = document.querySelector('[x-data="founderDashboard()"]');
-            if (alpineComponent && alpineComponent.__x) {
-                alpineComponent.__x.$data.closeSidebar();
-            }
-            setTimeout(() => location.reload(), 500);
-        } else {
-            alert(data.message);
-            submitBtn.disabled = false;
-            submitBtn.classList.remove('btn-loading');
-            btnText.textContent = originalText;
+      const response = await fetch("{% url 'managers:add_employe' %}", {
+        method: "POST",
+        body: formData,
+        headers: {
+          "X-CSRFToken": "{{ csrf_token }}",
+          "X-Requested-With": "XMLHttpRequest"
         }
-    } catch (error) {
-        console.error("Error:", error);
-        alert("An error occurred while submitting the form.");
+      });
+      const data = await response.json();
+      if (data.status === "success") {
+        alert(data.message || "Employee added successfully!");
+        form.reset();
+        setTimeout(() => location.reload(), 300);
+      } else {
+        alert(data.message);
         submitBtn.disabled = false;
         submitBtn.classList.remove('btn-loading');
         btnText.textContent = originalText;
+      }
+    } catch (error) {
+      alert("An error occurred while submitting the form.");
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('btn-loading');
+      btnText.textContent = originalText;
     }
-});
+  });
 </script>
 {% include 'includes/form_loader.html' %}
 </body>

@@ -52,6 +52,9 @@ urlpatterns=[
     # Holiday Management URLs
     path("holidays/", views.holidays_list, name="holidays_list"),
     path("employees/", views.employees_list, name="employees_list"),
+    path("previous-employees/", views.previous_employees, name="previous_employees"),
+    path("employee/move-to-previous/<int:id>/", views.move_employee_to_previous, name="move_employee_to_previous"),
+    path("manager/move-to-previous/<int:id>/", views.move_manager_to_previous, name="move_manager_to_previous"),
 
     # Manager Leave Management URLs
     path("leave/apply/", views.manager_apply_leave, name="manager_apply_leave"),

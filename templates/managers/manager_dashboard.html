@@ -4,919 +4,740 @@
   {% load static leave_filters %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manager Dashboard</title>
-  <!-- Tailwind CSS -->
+  <title>Manager Dashboard - Mavendoer HR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Alpine.js -->
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'] } } } };
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-  <style>
-    /* Add any custom dashboard styles here if needed */
-  </style>
+  <style>[x-cloak] { display: none !important; }</style>
 </head>
-<body class="bg-gray-50" x-data="{
-  openApplyLeave: false,
-  openAddEmployee: {{ show_add_employee_sidebar|default:False|yesno:'true,false' }},
-  showNotification: false,
-  notificationMessage: '',
-  notificationType: 'success',
-  mobileMenuOpen: false,
-  
-  // Withdrawal sidebar state
-  showWithdrawSidebar: false, 
-  withdrawLeaveId: null, 
-  withdrawLeaveSubject: '', 
-  withdrawLeaveDates: '',
-  
-  showSuccessNotification(message) {
-    this.notificationMessage = message;
-    this.notificationType = 'success';
-    this.showNotification = true;
-    setTimeout(() => {
-      this.showNotification = false;
-    }, 5000);
-  },
-  
-  showErrorNotification(message) {
-    this.notificationMessage = message;
-    this.notificationType = 'error';
-    this.showNotification = true;
-    setTimeout(() => {
-      this.showNotification = false;
-    }, 5000);
-  }
-}" x-init="
-  {% if messages %}
-    {% for message in messages %}
-      {% if message.tags == 'success' %}
-        showSuccessNotification('{{ message|escapejs }}');
-      {% elif message.tags == 'error' %}
-        showErrorNotification('{{ message|escapejs }}');
-      {% else %}
-        showSuccessNotification('{{ message|escapejs }}');
-      {% endif %}
-    {% endfor %}
-  {% endif %}
-">
-<div class="flex h-screen relative">
-  <!-- Mobile Menu Overlay -->
-  <div x-show="mobileMenuOpen" 
-       x-transition:enter="ease-in-out duration-300" 
-       x-transition:enter-start="opacity-0" 
-       x-transition:enter-end="opacity-100" 
-       x-transition:leave="ease-in-out duration-300" 
-       x-transition:leave-start="opacity-100" 
-       x-transition:leave-end="opacity-0"
-       @click="mobileMenuOpen = false"
-       class="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden" 
-       style="display: none;">
-  </div>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased overflow-x-hidden"
+      x-data="{
+        openApplyLeave: false,
+        openAddEmployee: {{ show_add_employee_sidebar|default:False|yesno:'true,false' }},
+        showNotification: false,
+        notificationMessage: '',
+        notificationType: 'success',
+        mobileMenuOpen: false,
+        empSearch: '',
+        statusFilter: '',
+        empMenu: { open: false, top: 0, right: 16, viewUrl: '', editUrl: '', deleteUrl: '', empId: '' },
+        openEmpMenu(event, data) {
+          const rect = event.currentTarget.getBoundingClientRect();
+          const top = (window.innerHeight - rect.bottom) < 160 ? Math.max(8, rect.top - 140) : rect.bottom + 6;
+          this.empMenu = { open: true, top: Math.round(top), right: Math.max(12, Math.round(window.innerWidth - rect.right)), ...data };
+        },
+        closeEmpMenu() { this.empMenu.open = false; },
+        matchesEmp(text, status) {
+          const q = (this.empSearch || '').trim().toLowerCase();
+          const st = (this.statusFilter || '').toLowerCase();
+          return (!q || text.toLowerCase().includes(q)) && (!st || (status || '').toLowerCase() === st);
+        },
+        showSuccessNotification(message) {
+          this.notificationMessage = message; this.notificationType = 'success'; this.showNotification = true;
+          setTimeout(() => { this.showNotification = false; }, 5000);
+        },
+        showErrorNotification(message) {
+          this.notificationMessage = message; this.notificationType = 'error'; this.showNotification = true;
+          setTimeout(() => { this.showNotification = false; }, 5000);
+        }
+      }"
+      x-init="
+        {% if messages %}
+          {% for message in messages %}
+            {% if message.tags == 'error' %}showErrorNotification('{{ message|escapejs }}');{% else %}showSuccessNotification('{{ message|escapejs }}');{% endif %}
+          {% endfor %}
+        {% endif %}
+      "
+      @scroll.window="closeEmpMenu()" x-cloak>
+
+<div class="flex min-h-screen relative">
+  <!-- Mobile Overlay -->
+  <div x-show="mobileMenuOpen" x-transition.opacity @click="mobileMenuOpen = false"
+       class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 lg:hidden"></div>
 
   <!-- Sidebar -->
   <aside :class="mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-         class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white border-r flex flex-col justify-between transition-transform duration-300 ease-in-out">
+         class="fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col justify-between transition-transform duration-300 ease-in-out flex-shrink-0 border-r border-slate-800">
     <div>
-      <!-- Logo Section -->
-      <div class="px-6 py-4 flex items-center justify-between bg-[#1E184D]">
+      <div class="px-5 py-4 h-16 flex items-center justify-between border-b border-slate-800">
         <a href="{% url 'managers:manager_dashboard' %}" class="flex items-center">
-          <img src="{% static 'images/White Transparent Mavendoer.png' %}"
-               alt="Logo"
-               class="h-8 w-auto object-contain">
+          <img src="/media/images/Logo%20new.png" alt="Mavendoer" class="h-8 w-auto object-contain">
         </a>
-        <!-- Close button for mobile -->
-        <button @click="mobileMenuOpen = false" class="lg:hidden text-white text-2xl hover:text-gray-300">
-          &times;
+        <button @click="mobileMenuOpen = false" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white">
+          <i class="fas fa-times text-lg"></i>
         </button>
       </div>
-      
-      <nav class="mt-6 space-y-1">
-        <!-- Dashboard -->
-        <a href="{% url 'managers:manager_dashboard' %}" class="flex items-center px-6 py-3 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600">
-          📊 <span class="ml-3">Dashboard</span>
+
+      <nav class="p-3 space-y-1 text-sm font-medium">
+        <a href="{% url 'managers:manager_dashboard' %}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-800 text-white font-semibold">
+          <i class="fas fa-chart-pie w-4 text-indigo-400"></i><span>Dashboard</span>
         </a>
 
-        <!-- Employees Dropdown -->
-        <div x-data="{ open: false }" class="px-6">
-          <button @click="open = !open" class="flex items-center w-full py-3 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600">
-            👥 <span class="ml-3 flex-1 text-left">Employees</span>
-            <span :class="{ 'rotate-180': open }" class="ml-auto transition-transform">▼</span>
+        <div x-data="{ open: true }" class="pt-1">
+          <button type="button" @click="open = !open" class="flex items-center w-full gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/70 hover:text-white transition">
+            <i class="fas fa-users w-4 text-indigo-400"></i><span class="flex-1 text-left">Employees</span>
+            <i class="fas fa-chevron-down text-[10px] transition-transform" :class="{ 'rotate-180': open }"></i>
           </button>
-          <div x-show="open" class="ml-8 mt-1 space-y-1 text-sm">
-            <a href="{% url 'managers:employee_leave_history' %}" class="block py-2 text-gray-600 hover:text-indigo-600">Leave History</a>
-            <a href="{% url 'managers:leavelist' %}" class="flex items-center justify-between py-2 text-gray-600 hover:text-indigo-600">
+          <div x-show="open" class="mt-1 ml-6 pl-3 border-l border-slate-800 space-y-1 text-xs">
+            <a href="{% url 'managers:employee_leave_history' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60">Leave History</a>
+            <a href="{% url 'managers:leavelist' %}" class="flex items-center justify-between px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60">
               <span>Leave Requests</span>
               {% if pending_count > 0 %}
-                <span class="bg-yellow-500 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full">{{ pending_count }}</span>
+                <span class="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ pending_count }}</span>
               {% endif %}
             </a>
           </div>
         </div>
 
-        <!-- Time Off Dropdown -->
-        <div x-data="{ open: false }" class="px-6">
-          <button @click="open = !open" class="flex items-center w-full py-3 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600">
-            🗓 <span class="ml-3 flex-1 text-left">Time Off</span>
-            <span :class="{ 'rotate-180': open }" class="ml-auto transition-transform">▼</span>
+        <div x-data="{ open: true }" class="pt-1">
+          <button type="button" @click="open = !open" class="flex items-center w-full gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/70 hover:text-white transition">
+            <i class="fas fa-calendar-days w-4 text-indigo-400"></i><span class="flex-1 text-left">Time Off</span>
+            <i class="fas fa-chevron-down text-[10px] transition-transform" :class="{ 'rotate-180': open }"></i>
           </button>
-          <div x-show="open" class="ml-8 mt-1 space-y-1 text-sm">
-            <a href="{% url 'managers:manager_leave_history' %}" class="block py-2 text-gray-600 hover:text-indigo-600">My Leave History</a>
-            <a href="#" @click.prevent="openApplyLeave = true; mobileMenuOpen = false" class="block py-2 text-gray-600 hover:text-indigo-600">Apply for Leave</a>
+          <div x-show="open" class="mt-1 ml-6 pl-3 border-l border-slate-800 space-y-1 text-xs">
+            <a href="{% url 'managers:manager_leave_history' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60">My Leave History</a>
+            <a href="#" @click.prevent="openApplyLeave = true; mobileMenuOpen = false" class="block px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60">Apply for Leave</a>
           </div>
         </div>
 
-        <!-- Add Employee -->
         <a href="#" @click.prevent="openAddEmployee = true; mobileMenuOpen = false"
-           class="flex items-center px-6 py-3 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600">
-          ➕ <span class="ml-3">Add Employee</span>
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/70 hover:text-white transition">
+          <i class="fas fa-user-plus w-4 text-indigo-400"></i><span>Add Employee</span>
+        </a>
+        <a href="{% url 'managers:view_profile' %}"
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/70 hover:text-white transition">
+          <i class="fas fa-id-badge w-4 text-indigo-400"></i><span>My Profile</span>
         </a>
       </nav>
+    </div>
+
+    <div class="p-3 border-t border-slate-800">
+      <a href="{% url 'managers:logout' %}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-rose-300 hover:bg-rose-500/10 text-sm font-semibold">
+        <i class="fas fa-sign-out-alt w-4"></i><span>Sign Out</span>
+      </a>
     </div>
   </aside>
 
   <!-- Main Content -->
-  <div class="flex-1 overflow-y-auto w-full">
-    <!-- Header -->
-    <header class="flex items-center justify-between bg-white px-4 md:px-6 py-4 border-b">
-      <!-- Mobile Menu Button -->
-      <button @click="mobileMenuOpen = true" class="lg:hidden text-gray-700 hover:text-gray-900">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-        </svg>
-      </button>
-
-      <div class="flex-1 lg:flex-initial">
-        <h1 class="text-xl md:text-2xl font-bold text-gray-900 ml-[20px]">Hi, {{ manager.user.first_name }}</h1>
-        <p class="text-xs md:text-sm text-gray-500 hidden sm:block ml-[20px]">Here's your HR report so far</p>
+  <div class="flex-1 min-w-0 flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 flex items-center justify-between bg-white border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 h-16">
+      <div class="flex items-center gap-3 min-w-0">
+        <button @click="mobileMenuOpen = true" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+          <i class="fas fa-bars text-lg"></i>
+        </button>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-bold text-slate-900 truncate">Hi, {{ manager.user.first_name }}</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Manage your team leaves and track your own balance</p>
+        </div>
       </div>
-      
-      <div class="flex items-center space-x-2 md:space-x-4">
-        <input type="text" placeholder="Search…" class="hidden md:block px-3 py-2 border rounded-lg" />
-        <a href="{% url 'managers:leavelist' %}" class="relative p-2 text-gray-500 hover:bg-gray-100 rounded-full">
-          <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button type="button" @click="openApplyLeave = true"
+                class="hidden sm:inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
+          <i class="fas fa-plus"></i><span>Apply Leave</span>
+        </button>
+        <button type="button" @click="openAddEmployee = true"
+                class="hidden sm:inline-flex items-center gap-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+          <i class="fas fa-user-plus text-indigo-600"></i><span>Add Staff</span>
+        </button>
+
+        <a href="{% url 'managers:leavelist' %}" class="relative p-2 text-slate-500 hover:bg-slate-100 rounded-xl">
+          <i class="fas fa-bell"></i>
           {% if notification_count > 0 %}
-          <span class="absolute top-0 right-0 block h-4 w-4 md:h-5 md:w-5 text-xs bg-red-500 text-white rounded-full flex items-center justify-center">{{ notification_count }}</span>
+            <span class="absolute top-1 right-1 h-4 min-w-[16px] px-1 text-[10px] font-bold bg-rose-500 text-white rounded-full flex items-center justify-center">{{ notification_count }}</span>
           {% endif %}
         </a>
+
         <div x-data="{ open: false }" class="relative">
-          <button @click="open = !open" class="flex items-center focus:outline-none">
-            <img src="{% if profile.image %}{{ profile.image.url }}{% else %}{% static 'images/1.png' %}{% endif %}" class="w-7 h-7 md:w-8 md:h-8 rounded-full" alt="Profile">
+          <button @click="open = !open" class="flex items-center gap-2 p-1 rounded-full hover:bg-slate-100">
+            {% if profile.image %}
+              <img src="{{ profile.image.url }}" class="w-8 h-8 rounded-full object-cover border border-slate-200" alt="Profile">
+            {% else %}
+              <div class="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
+                {{ manager.user.first_name|first|upper }}{{ manager.user.last_name|first|upper|default:'' }}
+              </div>
+            {% endif %}
           </button>
-          <div x-show="open" @click.away="open = false" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-20" style="display: none;">
-            <a href="{% url 'managers:view_profile' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">My Profile</a>
-            <a href="{% url 'managers:logout' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Sign Out</a>
+          <div x-show="open" @click.away="open = false" class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl ring-1 ring-slate-200 py-1.5 z-50" style="display: none;">
+            <a href="{% url 'managers:view_profile' %}" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">My Profile</a>
+            <a href="{% url 'managers:logout' %}" class="block px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-medium">Sign Out</a>
           </div>
         </div>
       </div>
     </header>
-    
-<!-- Quick Stats -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 p-4 md:p-6">
-  <!-- Team Members -->
-  <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 p-5 md:p-6 border border-blue-100">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-4">
-        <div class="p-3 md:p-4 rounded-xl bg-blue-500 text-white shadow-md">
-          <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-          </svg>
-        </div>
-        <div>
-          <p class="text-xs md:text-sm font-medium text-gray-600 mb-1">Team Members</p>
-          <p class="text-2xl md:text-3xl font-bold text-gray-900">{{ employee_count }}</p>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Pending Requests -->
-  <a href="{% url 'managers:leavelist' %}" class="block bg-gradient-to-br from-yellow-50 to-amber-50 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 p-5 md:p-6 border border-yellow-100">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-4">
-        <div class="p-3 md:p-4 rounded-xl bg-yellow-500 text-white shadow-md relative">
-          <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-          {% if pending_count > 0 %}
-          <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center animate-pulse">!</span>
-          {% endif %}
-        </div>
-        <div>
-          <p class="text-xs md:text-sm font-medium text-gray-600 mb-1">Pending Requests</p>
-          <p class="text-2xl md:text-3xl font-bold text-gray-900">{{ pending_count }}</p>
-        </div>
-      </div>
-    </div>
-  </a>
-
-  <!-- Annual Leaves Remaining -->
-  <a href="{% url 'managers:manager_leave_history' %}" class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 p-5 md:p-6 border border-green-100 block">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-4">
-        <div class="p-3 md:p-4 rounded-xl bg-green-500 text-white shadow-md">
-          <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-        </div>
-        <div>
-          <p class="text-xs md:text-sm font-medium text-gray-600 mb-1">Annual Leaves Remaining</p>
-          <p class="text-2xl md:text-3xl font-bold text-gray-900">
-            <span class="{% if annual_remaining < 0 %} text-red-600 {% endif %}">
-                {{ annual_remaining }}
-            </span>
-          </p>
-        </div>
-      </div>
-    </div>
-  </a>
-
-  <!-- Medical Leaves Remaining -->
-  <a href="{% url 'managers:manager_leave_history' %}" class="bg-gradient-to-br from-cyan-50 to-blue-50 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 p-5 md:p-6 border border-cyan-100 block">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-4">
-        <div class="p-3 md:p-4 rounded-xl bg-cyan-500 text-white shadow-md">
-          <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
-          </svg>
-        </div>
-        <div>
-          <p class="text-xs md:text-sm font-medium text-gray-600 mb-1">Medical Leaves Remaining</p>
-          <p class="text-2xl md:text-3xl font-bold text-gray-900">
-            <span class="{% if medical_remaining < 0 %} text-red-600 {% endif %}">
-                {{ medical_remaining }}
-            </span>
-          </p>
-        </div>
-      </div>
-    </div>
-  </a>
-
-  <!-- Annual Leave Taken -->
-  <a href="{% url 'managers:manager_leave_history' %}" class="bg-gradient-to-br from-red-50 to-orange-50 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 p-5 md:p-6 border border-red-100">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-4">
-        <div class="p-3 md:p-4 rounded-xl bg-red-500 text-white shadow-md">
-          <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </div>
-        <div>
-          <p class="text-xs md:text-sm font-medium text-gray-600 mb-1">Annual Leave Taken</p>
-          <p class="text-2xl md:text-3xl font-bold text-gray-900">{{ manager.leaves_taken }}</p>
-        </div>
-      </div>
-    </div>
-  </a>
-
-  <!-- Medical Leave Taken -->
-  <a href="{% url 'managers:manager_leave_history' %}" class="bg-gradient-to-br from-pink-50 to-rose-50 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 p-5 md:p-6 border border-pink-100">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-4">
-        <div class="p-3 md:p-4 rounded-xl bg-rose-500 text-white shadow-md">
-          <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-        </div>
-        <div>
-          <p class="text-xs md:text-sm font-medium text-gray-600 mb-1">Medical Leave Taken</p>
-          <p class="text-2xl md:text-3xl font-bold text-gray-900">{{ manager.medical_leaves_taken }}</p>
-        </div>
-      </div>
-    </div>
-  </a>
-</div>
-
-<!-- End Quick Stats -->
-    {% if pending_employee_requests %}
-    <!-- Employee Leave & Withdrawal Requests -->
-    <div class="bg-white rounded-lg shadow mx-4 md:mx-6 mb-6 p-4 md:p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base md:text-lg font-semibold text-gray-900">Employee Leave &amp; Withdrawal Requests</h3>
-        <a href="{% url 'managers:leavelist' %}" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">View All →</a>
-      </div>
-
-      <!-- Desktop Table -->
-      <div class="hidden md:block overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Leave Type</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Dates</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Days</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Reason</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            {% for leave in pending_employee_requests %}
-            <tr class="hover:bg-gray-50">
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">{{ leave.employee.user.get_full_name }}</div>
-                <div class="text-xs text-gray-500">{{ leave.employee.user.email }}</div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ leave.get_leave_type_display }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ leave.start_date|date:"d M Y" }} - {{ leave.end_date|date:"d M Y" }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ leave|leave_days_count }}</td>
-              <td class="px-6 py-4 text-sm text-gray-600 max-w-xs">
-                {% if leave.is_withdrawal_requested %}
-                  <span class="text-xs font-semibold text-indigo-700 block">Withdrawal Reason:</span>
-                  {{ leave.withdrawal_reason|truncatechars:60|default:"-" }}
-                {% else %}
-                  {{ leave.description|truncatechars:60|default:"-" }}
-                {% endif %}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                {% if leave.is_withdrawal_requested %}
-                  <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Withdrawal Requested</span>
-                {% else %}
-                  <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">{{ leave.status }}</span>
-                {% endif %}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                {% if leave.is_withdrawal_requested %}
-                  <div class="flex items-center gap-2">
-                    <form action="{% url 'managers:approve_withdrawal' leave.id 'employee' %}" method="post" class="inline">
-                      {% csrf_token %}
-                      <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-md text-xs font-semibold">Approve Withdraw</button>
-                    </form>
-                    <form action="{% url 'managers:reject_withdrawal' leave.id 'employee' %}" method="post" class="inline">
-                      {% csrf_token %}
-                      <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md text-xs font-semibold">Reject Withdraw</button>
-                    </form>
-                  </div>
-                {% else %}
-                  <div class="flex items-center gap-2">
-                    <form action="{% url 'managers:approve_leave' leave.id %}" method="post" class="inline">
-                      {% csrf_token %}
-                      <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-md text-xs font-semibold">Approve</button>
-                    </form>
-                    <form action="{% url 'managers:reject_leave' leave.id %}" method="post" class="inline">
-                      {% csrf_token %}
-                      <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md text-xs font-semibold">Reject</button>
-                    </form>
-                  </div>
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Mobile Cards -->
-      <div class="md:hidden space-y-4">
-        {% for leave in pending_employee_requests %}
-        <div class="border rounded-lg p-4 bg-gray-50">
-          <div class="flex items-center justify-between mb-2">
-            <div>
-              <h4 class="font-semibold text-gray-900 text-sm">{{ leave.employee.user.get_full_name }}</h4>
-              <p class="text-xs text-gray-500">{{ leave.employee.user.email }}</p>
-            </div>
-            {% if leave.is_withdrawal_requested %}
-              <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Withdrawal Requested</span>
-            {% else %}
-              <span class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">{{ leave.status }}</span>
-            {% endif %}
-          </div>
-          <div class="space-y-1 text-xs text-gray-600 mb-3">
-            <p><span class="font-medium">Type:</span> {{ leave.get_leave_type_display }} ({{ leave|leave_days_count }})</p>
-            <p><span class="font-medium">Dates:</span> {{ leave.start_date|date:"d M Y" }} - {{ leave.end_date|date:"d M Y" }}</p>
-            {% if leave.is_withdrawal_requested %}
-              <p><span class="font-medium text-indigo-700">Withdrawal Reason:</span> {{ leave.withdrawal_reason|default:"-" }}</p>
-            {% else %}
-              <p><span class="font-medium">Reason:</span> {{ leave.description|default:"-" }}</p>
-            {% endif %}
-          </div>
-          {% if leave.is_withdrawal_requested %}
-            <div class="flex gap-2">
-              <form action="{% url 'managers:approve_withdrawal' leave.id 'employee' %}" method="post" class="flex-1">
-                {% csrf_token %}
-                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-3 rounded-md text-xs font-semibold">Approve Withdraw</button>
-              </form>
-              <form action="{% url 'managers:reject_withdrawal' leave.id 'employee' %}" method="post" class="flex-1">
-                {% csrf_token %}
-                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 px-3 rounded-md text-xs font-semibold">Reject Withdraw</button>
-              </form>
-            </div>
-          {% else %}
-            <div class="flex gap-2">
-              <form action="{% url 'managers:approve_leave' leave.id %}" method="post" class="flex-1">
-                {% csrf_token %}
-                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-3 rounded-md text-xs font-semibold">Approve</button>
-              </form>
-              <form action="{% url 'managers:reject_leave' leave.id %}" method="post" class="flex-1">
-                {% csrf_token %}
-                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 px-3 rounded-md text-xs font-semibold">Reject</button>
-              </form>
-            </div>
-          {% endif %}
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
-
-    <!-- Employee Table -->
-    <div class="bg-white rounded-lg shadow mx-4 md:mx-6 p-4 md:p-6">
-      <div class="flex flex-wrap items-center justify-between mb-4 space-y-2 md:space-y-0">
-        <h3 class="text-base md:text-lg font-semibold text-gray-900 w-full md:w-auto">Employees</h3>
-        <div class="flex flex-wrap gap-2 w-full md:w-auto">
-          <select class="border rounded-lg px-2 md:px-3 py-2 text-sm flex-1 md:flex-initial"><option>All Offices</option></select>
-          <select class="border rounded-lg px-2 md:px-3 py-2 text-sm flex-1 md:flex-initial"><option>All Job Titles</option></select>
-          <select class="border rounded-lg px-2 md:px-3 py-2 text-sm flex-1 md:flex-initial"><option>All Status</option></select>
-          <input type="text" placeholder="Search employee…" class="px-2 md:px-3 py-2 border rounded-lg text-sm w-full md:w-auto">
-        </div>
-      </div>
-      
-      <!-- Desktop Table -->
-      <div class="hidden md:block overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Job Title</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Join Date</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-            </tr>
-          </thead>
-         <tbody class="bg-white divide-y divide-gray-200" id="employeeTableBody">
-          {% for emp in employees %}
-          <tr>
-            <td class="px-6 py-4 text-sm text-gray-900">
-              {% if emp.is_manager %}
-                <span class="text-gray-800 font-medium">
-                  {{ emp.employee.user.first_name }} {{ emp.employee.user.last_name }} (Manager)
-                </span>
-              {% else %}
-                <a href="{% url 'managers:manager_employee_leave_detail' emp.employee.id %}" class="text-gray-800  hover:text-blue-800 hover:underline cursor-pointer font-medium">
-                  {{ emp.employee.user.first_name }} {{ emp.employee.user.last_name }}
-                </a>
-              {% endif %}
-            </td>
-            <td class="px-6 py-4 text-sm text-gray-900">{{ emp.employee.user.email }}</td>
-            <td class="px-6 py-4 text-sm text-gray-900">{{ emp.employee.designation }}</td>
-            <td class="px-6 py-4 text-sm text-gray-900">{{ emp.employee.department }}</td>
-            <td class="px-6 py-4 text-sm text-gray-900">{{ emp.employee.date_of_joining|date:"d M Y"|default:"N/A" }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-              <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ emp.status_class }}">
-                {{ emp.status }}
-              </span>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <div x-data="{ open: false }" class="relative">
-                <button @click="open = !open" class="text-gray-400 hover:text-gray-600 focus:outline-none">
-                  <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                  </svg>
-                </button>
-                <div x-show="open" @click.away="open = false" 
-                     class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-30 border"
-                     style="display: none;">
-
-                  {% if not emp.is_manager %}
-                    <a href="{% url 'managers:edit_employe' emp.employee.id %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Edit</a>
-                    <a href="javascript:void(0);" 
-                       onclick="if(confirm('Are you sure you want to delete this employee?')) { deleteItem(`{% url 'managers:delete_employee' emp.employee.id %}`, '{{ emp.employee.id }}') }"
-                       class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Delete</a>
-                  {% endif %}
-                </div>
-              </div>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-        </table>
-      </div>
-
-      <!-- Mobile Cards -->
-      <div class="md:hidden space-y-4">
-        {% for emp in employees %}
-        <div class="border rounded-lg p-4 bg-gray-50 relative">
-          <!-- 3 dots for mobile -->
-          <div x-data="{ open: false }" class="absolute top-4 right-4">
-            <button @click="open = !open" class="text-gray-400 hover:text-gray-600 focus:outline-none p-2">
-              <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-              </svg>
-            </button>
-            <div x-show="open" @click.away="open = false" 
-                 class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-30 border"
-                 style="display: none;">
-              {% if not emp.is_manager %}
-                <a href="{% url 'managers:manager_employee_leave_detail' emp.employee.id %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">View</a>
-                <a href="{% url 'managers:edit_employe' emp.employee.id %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Edit</a>
-                <a href="javascript:void(0);" 
-                   onclick="if(confirm('Are you sure you want to delete this employee?')) { deleteItem(`{% url 'managers:delete_employee' emp.employee.id %}`, '{{ emp.employee.id }}') }"
-                   class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Delete</a>
-              {% endif %}
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between mb-2 pr-8">
-               {% if emp.is_manager %}
-                 <div class="text-gray-900 font-medium">
-                   <h4 class="font-semibold text-gray-900">{{ emp.employee.user.first_name }} {{ emp.employee.user.last_name }} (Manager)</h4>
-                   <span class="text-xs px-2 py-1 rounded-full {{ emp.status_class }}">{{ emp.status }}</span>
-                 </div>
-               {% else %}
-                 <a href="{% url 'managers:manager_employee_leave_detail' emp.employee.id %}" class="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium">
-                  <h4 class="font-semibold text-gray-900">{{ emp.employee.user.first_name }} {{ emp.employee.user.last_name }}</h4>
-                  <span class="text-xs px-2 py-1 rounded-full {{ emp.status_class }}">{{ emp.status }}</span>
-                </a>
-               {% endif %}
-          </div>
-          <div class="space-y-1 text-sm">
-            <p class="text-gray-600"><span class="font-medium">Email:</span> {{ emp.employee.user.email }}</p>
-            <p class="text-gray-600"><span class="font-medium">Job:</span> {{ emp.employee.designation }}</p>
-            <p class="text-gray-600"><span class="font-medium">Dept:</span> {{ emp.employee.department }}</p>
-            <p class="text-gray-600"><span class="font-medium">Joined:</span> {{ emp.employee.date_of_joining|date:"d M Y"|default:"N/A" }}</p>
-            <p class="text-gray-600"><span class="font-medium">Employee ID:</span> {{ emp.employee.employe_id|default:"N/A" }}</p>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-
-    <!-- My Leave History -->
-    <div id="my-leave-history" class="bg-white rounded-lg shadow mx-4 md:mx-6 mt-6 p-4 md:p-6">
-      <h3 class="text-base md:text-lg font-semibold text-gray-900 mb-4 flex items-center">
-        <svg class="w-5 h-5 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-        </svg>
-        My Leave History
-      </h3>
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Subject</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Days</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Dates</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-            </tr>
-          </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            {% for leave in manager_leaves %}
-            <tr>
-              <td class="px-6 py-4 text-sm text-gray-900">
-                <div class="font-medium">{{ leave.subject }}</div>
-                <div x-data="{ expanded: false }">
-                    <div class="text-xs text-gray-500" x-show="!expanded">
-                        {{ leave.description|truncatechars:50 }}
-                        {% if leave.description|length > 50 %}
-                            <button @click="expanded = true" class="text-blue-600 hover:underline ml-1 text-xs focus:outline-none">Read More</button>
-                        {% endif %}
-                    </div>
-                    <div class="text-xs text-gray-500" x-show="expanded" x-cloak>
-                        {{ leave.description }}
-                        <button @click="expanded = false" class="text-blue-600 hover:underline ml-1 text-xs focus:outline-none">Show Less</button>
-                    </div>
-                </div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ leave.get_leave_type_display }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ leave|leave_days_count }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ leave|leave_session_time }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ leave.start_date|date:"d M Y" }} - {{ leave.end_date|date:"d M Y" }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                {% if leave.status == 'Approved' %}
-                  <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Approved</span>
-                {% elif leave.status == 'Rejected' %}
-                  <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Rejected</span>
-                {% else %}
-                  <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Pending</span>
-                {% endif %}
-              </td>
-            </tr>
-            {% empty %}
-            <tr>
-              <td colspan="6" class="text-center py-4 text-gray-500 text-sm">No leave records found.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      <div class="mt-4 text-right">
-        <a href="{% url 'managers:manager_leave_history' %}" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">View Full History →</a>
-      </div>
-    </div>
-
-    <!-- Upcoming Holidays -->
-    <div class="bg-white rounded-lg shadow mx-4 md:mx-6 mt-6 p-4 md:p-6 mb-6">
-      <h3 class="text-base md:text-lg font-semibold text-gray-900 mb-4">Upcoming Holidays</h3>
-      
-      <!-- Desktop Table -->
-      <div class="hidden md:block">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Holiday Name</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-            </tr>
-          </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            {% for holiday in holidays %}
-            <tr>
-              <td class="px-6 py-4 text-sm text-gray-900">{{ holiday.title }}</td>
-              <td class="px-6 py-4 text-sm text-gray-900">{{ holiday.date|date:"d M Y" }}</td>
-            </tr>
-            {% empty %}
-            <tr>
-              <td colspan="2" class="text-center py-4 text-gray-500">No upcoming holidays.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Mobile Cards -->
-      <div class="md:hidden space-y-3">
-        {% for holiday in holidays %}
-        <div class="border rounded-lg p-3 bg-gray-50 flex justify-between items-center">
-          <span class="font-medium text-gray-900">{{ holiday.title }}</span>
-          <span class="text-sm text-gray-600">{{ holiday.date|date:"d M Y" }}</span>
-        </div>
-        {% empty %}
-        <p class="text-center py-4 text-gray-500">No upcoming holidays.</p>
-        {% endfor %}
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Success/Error Notification -->
-<div x-show="showNotification"
-     x-transition:enter="transition ease-out duration-300"
-     x-transition:enter-start="opacity-0 transform translate-y-2"
-     x-transition:enter-end="opacity-100 transform translate-y-0"
-     x-transition:leave="transition ease-in duration-200"
-     x-transition:leave-start="opacity-100 transform translate-y-0"
-     x-transition:leave-end="opacity-0 transform translate-y-2"
-     class="fixed top-5 right-5 z-50 max-w-sm w-full px-4"
-     style="display: none;">
-  <div :class="notificationType === 'success' ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'"
-       class="border-l-4 p-4 rounded shadow-lg">
-    <div class="flex items-center">
-      <div class="flex-shrink-0">
-        <svg x-show="notificationType === 'success'" class="h-5 w-5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
-          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-        </svg>
-        <svg x-show="notificationType === 'error'" class="h-5 w-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
-          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
-        </svg>
-      </div>
-      <div class="ml-3">
-        <p :class="notificationType === 'success' ? 'text-green-800' : 'text-red-800'"
-           class="text-sm font-medium"
-           x-text="notificationMessage"></p>
-      </div>
-      <div class="ml-auto pl-3">
-        <button @click="showNotification = false"
-                :class="notificationType === 'success' ? 'text-green-500 hover:text-green-600' : 'text-red-500 hover:text-red-600'"
-                class="inline-flex rounded-md focus:outline-none">
-          <span class="sr-only">Dismiss</span>
-          <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-          </svg>
+    <main class="p-4 sm:p-6 lg:p-8 space-y-6">
+      <!-- Quick Actions on Mobile -->
+      <div class="grid grid-cols-2 gap-2.5 sm:hidden">
+        <button type="button" @click="openApplyLeave = true" class="bg-indigo-600 text-white text-xs font-semibold py-2.5 px-3 rounded-xl shadow-sm">
+          <i class="fas fa-plus mr-1"></i> Apply Leave
+        </button>
+        <button type="button" @click="openAddEmployee = true" class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold py-2.5 px-3 rounded-xl">
+          <i class="fas fa-user-plus mr-1 text-indigo-600"></i> Add Employee
         </button>
       </div>
-    </div>
+
+      <!-- KPI Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Team Size</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1.5">{{ employee_count }}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Active members</p>
+        </div>
+
+        <a href="{% url 'managers:leavelist' %}" class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:border-amber-300 transition block">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pending</p>
+          <p class="text-2xl font-bold text-amber-600 mt-1.5">{{ pending_count }}</p>
+          <p class="text-[11px] text-amber-700 font-medium mt-0.5">Review requests →</p>
+        </a>
+
+        <a href="{% url 'managers:manager_leave_history' %}" class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:border-emerald-300 transition block">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Annual Left</p>
+          <p class="text-2xl font-bold mt-1.5 {% if annual_remaining < 0 %}text-rose-600{% else %}text-emerald-600{% endif %}">{{ annual_remaining }}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Available days</p>
+        </a>
+
+        <a href="{% url 'managers:manager_leave_history' %}" class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:border-teal-300 transition block">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Medical Left</p>
+          <p class="text-2xl font-bold mt-1.5 {% if medical_remaining < 0 %}text-rose-600{% else %}text-teal-600{% endif %}">{{ medical_remaining }}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Available days</p>
+        </a>
+
+        <a href="{% url 'managers:manager_leave_history' %}" class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm block">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Annual Taken</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1.5">{{ manager.leaves_taken }}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Days used</p>
+        </a>
+
+        <a href="{% url 'managers:manager_leave_history' %}" class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm block">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Medical Taken</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1.5">{{ manager.medical_leaves_taken }}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Days used</p>
+        </a>
+      </div>
+
+      {% if pending_employee_requests %}
+      <!-- Employee Leave & Withdrawal Requests -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Employee Leave &amp; Withdrawal Requests</h2>
+          <a href="{% url 'managers:leavelist' %}" class="text-indigo-600 hover:text-indigo-800 text-xs sm:text-sm font-semibold">View All →</a>
+        </div>
+
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3">Employee</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">Dates</th>
+                <th class="px-4 py-3">Days</th>
+                <th class="px-4 py-3">Reason</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              {% for leave in pending_employee_requests %}
+              <tr class="hover:bg-slate-50/80">
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <div class="font-semibold text-slate-900">{{ leave.employee.user.get_full_name }}</div>
+                  <div class="text-xs text-slate-500">{{ leave.employee.user.email }}</div>
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-700">{{ leave.get_leave_type_display }}</td>
+                <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">{{ leave.start_date|date:"d M Y" }} - {{ leave.end_date|date:"d M Y" }}</td>
+                <td class="px-4 py-3.5 whitespace-nowrap text-xs font-medium text-slate-700">{{ leave|leave_days_count }}</td>
+                <td class="px-4 py-3.5 text-xs text-slate-600 max-w-xs">
+                  {% if leave.is_withdrawal_requested %}
+                    <span class="font-semibold text-indigo-700 block">Withdrawal Reason:</span>
+                    {{ leave.withdrawal_reason|truncatechars:60|default:"-" }}
+                  {% else %}
+                    {{ leave.description|truncatechars:60|default:"-" }}
+                  {% endif %}
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  {% if leave.is_withdrawal_requested %}
+                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200">Withdrawal Requested</span>
+                  {% else %}
+                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">{{ leave.status }}</span>
+                  {% endif %}
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap text-right">
+                  {% if leave.is_withdrawal_requested %}
+                    <div class="inline-flex items-center gap-1.5">
+                      <form action="{% url 'managers:approve_withdrawal' leave.id 'employee' %}" method="post" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold">Approve Withdraw</button>
+                      </form>
+                      <form action="{% url 'managers:reject_withdrawal' leave.id 'employee' %}" method="post" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold">Reject Withdraw</button>
+                      </form>
+                    </div>
+                  {% else %}
+                    <div class="inline-flex items-center gap-1.5">
+                      <form action="{% url 'managers:approve_leave' leave.id %}" method="post" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">Approve</button>
+                      </form>
+                      <form action="{% url 'managers:reject_leave' leave.id %}" method="post" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">Reject</button>
+                      </form>
+                    </div>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="md:hidden divide-y divide-slate-100">
+          {% for leave in pending_employee_requests %}
+          <div class="p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="font-semibold text-slate-900 text-sm">{{ leave.employee.user.get_full_name }}</p>
+                <p class="text-xs text-slate-500">{{ leave.employee.user.email }}</p>
+              </div>
+              {% if leave.is_withdrawal_requested %}
+                <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-700">Withdrawal Requested</span>
+              {% else %}
+                <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 text-indigo-700">{{ leave.status }}</span>
+              {% endif %}
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 text-xs space-y-1">
+              <p><span class="font-medium text-slate-500">Type:</span> {{ leave.get_leave_type_display }} ({{ leave|leave_days_count }})</p>
+              <p><span class="font-medium text-slate-500">Dates:</span> {{ leave.start_date|date:"d M Y" }} - {{ leave.end_date|date:"d M Y" }}</p>
+              {% if leave.is_withdrawal_requested %}
+                <p><span class="font-medium text-indigo-700">Withdrawal Reason:</span> {{ leave.withdrawal_reason|default:"-" }}</p>
+              {% else %}
+                <p><span class="font-medium text-slate-500">Reason:</span> {{ leave.description|default:"-" }}</p>
+              {% endif %}
+            </div>
+            {% if leave.is_withdrawal_requested %}
+              <div class="flex gap-2">
+                <form action="{% url 'managers:approve_withdrawal' leave.id 'employee' %}" method="post" class="flex-1">
+                  {% csrf_token %}<button type="submit" class="w-full bg-emerald-600 text-white py-2 rounded-xl text-xs font-semibold">Approve Withdraw</button>
+                </form>
+                <form action="{% url 'managers:reject_withdrawal' leave.id 'employee' %}" method="post" class="flex-1">
+                  {% csrf_token %}<button type="submit" class="w-full bg-rose-600 text-white py-2 rounded-xl text-xs font-semibold">Reject Withdraw</button>
+                </form>
+              </div>
+            {% else %}
+              <div class="flex gap-2">
+                <form action="{% url 'managers:approve_leave' leave.id %}" method="post" class="flex-1">
+                  {% csrf_token %}<button type="submit" class="w-full bg-emerald-600 text-white py-2 rounded-xl text-xs font-semibold">Approve</button>
+                </form>
+                <form action="{% url 'managers:reject_leave' leave.id %}" method="post" class="flex-1">
+                  {% csrf_token %}<button type="submit" class="w-full bg-rose-600 text-white py-2 rounded-xl text-xs font-semibold">Reject</button>
+                </form>
+              </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- Team Employees Table -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-slate-100">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Team Employees</h2>
+          <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+            <select x-model="statusFilter" class="border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm bg-white">
+              <option value="">All Status</option>
+              <option value="Active">Active</option>
+              <option value="On Leave">On Leave</option>
+            </select>
+            <input type="text" x-model="empSearch" placeholder="Search employee…"
+                   class="px-3.5 py-2 border border-slate-300 rounded-xl text-xs sm:text-sm w-full sm:w-56 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+          </div>
+        </div>
+
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3">Name</th>
+                <th class="px-4 py-3">Email</th>
+                <th class="px-4 py-3">Job Title</th>
+                <th class="px-4 py-3">Department</th>
+                <th class="px-4 py-3">Join Date</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100" id="employeeTableBody">
+              {% for emp in employees %}
+              <tr class="hover:bg-slate-50/80 transition"
+                  x-show="matchesEmp('{{ emp.employee.user.first_name|escapejs }} {{ emp.employee.user.last_name|escapejs }} {{ emp.employee.user.email|escapejs }} {{ emp.employee.designation|default:''|escapejs }} {{ emp.employee.department|default:''|escapejs }}', '{{ emp.status|escapejs }}')">
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  {% if emp.is_manager %}
+                    <span class="font-semibold text-slate-900">{{ emp.employee.user.first_name }} {{ emp.employee.user.last_name }} (Manager)</span>
+                  {% else %}
+                    <a href="{% url 'managers:manager_employee_leave_detail' emp.employee.id %}" class="font-semibold text-indigo-600 hover:underline">
+                      {{ emp.employee.user.first_name }} {{ emp.employee.user.last_name }}
+                    </a>
+                  {% endif %}
+                </td>
+                <td class="px-4 py-3.5 text-slate-600">{{ emp.employee.user.email }}</td>
+                <td class="px-4 py-3.5 text-slate-600">{{ emp.employee.designation|default:"-" }}</td>
+                <td class="px-4 py-3.5 text-slate-600">{{ emp.employee.department|default:"-" }}</td>
+                <td class="px-4 py-3.5 text-slate-600">{{ emp.employee.date_of_joining|date:"d M Y"|default:"N/A" }}</td>
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full {{ emp.status_class }}">{{ emp.status }}</span>
+                </td>
+                <td class="px-4 py-3.5 text-right">
+                  {% if not emp.is_manager %}
+                  <button type="button"
+                          @click.stop="openEmpMenu($event, {
+                            viewUrl: '{% url 'managers:manager_employee_leave_detail' emp.employee.id %}',
+                            editUrl: '{% url 'managers:edit_employe' emp.employee.id %}',
+                            deleteUrl: '{% url 'managers:delete_employee' emp.employee.id %}',
+                            empId: '{{ emp.employee.id }}'
+                          })"
+                          class="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100">
+                    <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                    </svg>
+                  </button>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="md:hidden divide-y divide-slate-100">
+          {% for emp in employees %}
+          <div class="p-4 flex items-start justify-between gap-2"
+               x-show="matchesEmp('{{ emp.employee.user.first_name|escapejs }} {{ emp.employee.user.last_name|escapejs }} {{ emp.employee.user.email|escapejs }} {{ emp.employee.designation|default:''|escapejs }}', '{{ emp.status|escapejs }}')">
+            <div class="min-w-0">
+              {% if emp.is_manager %}
+                <p class="font-semibold text-slate-900 text-sm">{{ emp.employee.user.first_name }} {{ emp.employee.user.last_name }} (Manager)</p>
+              {% else %}
+                <a href="{% url 'managers:manager_employee_leave_detail' emp.employee.id %}" class="font-semibold text-indigo-600 text-sm block truncate">{{ emp.employee.user.first_name }} {{ emp.employee.user.last_name }}</a>
+              {% endif %}
+              <p class="text-xs text-slate-500 truncate">{{ emp.employee.user.email }}</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">{{ emp.employee.designation|default:"-" }} · {{ emp.employee.department|default:"-" }} · ID: {{ emp.employee.employe_id|default:"N/A" }}</p>
+              <span class="inline-block mt-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full {{ emp.status_class }}">{{ emp.status }}</span>
+            </div>
+            {% if not emp.is_manager %}
+              <button type="button"
+                      @click.stop="openEmpMenu($event, {
+                        viewUrl: '{% url 'managers:manager_employee_leave_detail' emp.employee.id %}',
+                        editUrl: '{% url 'managers:edit_employe' emp.employee.id %}',
+                        deleteUrl: '{% url 'managers:delete_employee' emp.employee.id %}',
+                        empId: '{{ emp.employee.id }}'
+                      })"
+                      class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 flex-shrink-0">
+                <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                </svg>
+              </button>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- My Leave History -->
+      <section id="my-leave-history" class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">My Leave History</h2>
+          <a href="{% url 'managers:manager_leave_history' %}" class="text-indigo-600 hover:text-indigo-800 text-xs sm:text-sm font-semibold">View Full History →</a>
+        </div>
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3">Subject</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">Days</th>
+                <th class="px-4 py-3">Time</th>
+                <th class="px-4 py-3">Dates</th>
+                <th class="px-4 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              {% for leave in manager_leaves %}
+              <tr class="hover:bg-slate-50/80">
+                <td class="px-5 py-3.5">
+                  <div class="font-semibold text-slate-900">{{ leave.subject }}</div>
+                  <div class="text-xs text-slate-500">{{ leave.description|truncatechars:50 }}</div>
+                </td>
+                <td class="px-4 py-3.5 text-xs text-slate-700">{{ leave.get_leave_type_display }}</td>
+                <td class="px-4 py-3.5 text-xs text-slate-700">{{ leave|leave_days_count }}</td>
+                <td class="px-4 py-3.5 text-xs text-slate-700">{{ leave|leave_session_time }}</td>
+                <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">{{ leave.start_date|date:"d M Y" }} - {{ leave.end_date|date:"d M Y" }}</td>
+                <td class="px-4 py-3.5">
+                  {% if leave.status == 'Approved' %}
+                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700">Approved</span>
+                  {% elif leave.status == 'Rejected' %}
+                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-700">Rejected</span>
+                  {% else %}
+                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-700">Pending</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="6" class="text-center py-8 text-slate-400 text-sm">No leave records found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="md:hidden divide-y divide-slate-100">
+          {% for leave in manager_leaves %}
+          <div class="p-4 flex justify-between items-start gap-2">
+            <div>
+              <p class="font-semibold text-slate-900 text-sm">{{ leave.subject }}</p>
+              <p class="text-xs text-slate-500">{{ leave.get_leave_type_display }} · {{ leave|leave_days_count }} · {{ leave|leave_session_time }}</p>
+              <p class="text-xs text-slate-400">{{ leave.start_date|date:"d M Y" }} - {{ leave.end_date|date:"d M Y" }}</p>
+            </div>
+            {% if leave.status == 'Approved' %}
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700">Approved</span>
+            {% elif leave.status == 'Rejected' %}
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-50 text-rose-700">Rejected</span>
+            {% else %}
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-700">Pending</span>
+            {% endif %}
+          </div>
+          {% empty %}
+          <div class="p-6 text-center text-slate-400 text-sm">No leave records found.</div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Upcoming Holidays -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 border-b border-slate-100">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Upcoming Holidays</h2>
+        </div>
+        <div class="divide-y divide-slate-100">
+          {% for holiday in holidays %}
+          <div class="px-5 sm:px-6 py-3 flex justify-between items-center text-sm">
+            <span class="font-medium text-slate-900">{{ holiday.title }}</span>
+            <span class="text-xs font-medium text-slate-500">{{ holiday.date|date:"d M Y" }}</span>
+          </div>
+          {% empty %}
+          <div class="p-6 text-center text-slate-400 text-sm">No upcoming holidays.</div>
+          {% endfor %}
+        </div>
+      </section>
+    </main>
   </div>
 </div>
 
-<!-- Slide-over for Apply Leave -->
-<div x-show="openApplyLeave" style="display: none;" x-transition:enter="ease-in-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in-out duration-300" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-black bg-opacity-50 z-40" @click="openApplyLeave = false"></div>
+<!-- Fixed Floating Action Menu for Employees -->
+<div x-show="empMenu.open" x-cloak @click.away="closeEmpMenu()"
+     :style="'position:fixed; top:' + empMenu.top + 'px; right:' + empMenu.right + 'px;'"
+     class="w-48 rounded-xl shadow-xl bg-white ring-1 ring-slate-200 z-50 py-1.5">
+  <a :href="empMenu.viewUrl" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">View Leave &amp; Profile</a>
+  <a :href="empMenu.editUrl" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Edit Details</a>
+  <div class="my-1 border-t border-slate-100"></div>
+  <button type="button"
+          @click="if(confirm('Are you sure you want to delete this employee?')) { deleteItem(empMenu.deleteUrl, empMenu.empId) } closeEmpMenu();"
+          class="w-full text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-medium">Delete</button>
+</div>
 
-<div x-show="openApplyLeave" style="display: none;" x-transition:enter="transition ease-in-out duration-300 transform" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in-out duration-300 transform" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full" class="fixed top-0 right-0 w-full max-w-md h-full bg-white shadow-lg z-50 overflow-y-auto">
-  <div class="flex flex-col h-full">
-    <div class="flex justify-between items-center px-6 py-4 border-b">
-      <h2 class="text-lg font-semibold text-gray-800">Apply for Leave</h2>
-      <button @click="openApplyLeave = false" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
-    </div>
-    <div class="p-6 flex-1">
-      <form method="post" action="{% url 'managers:manager_apply_leave' %}" class="space-y-4">
-        {% csrf_token %}
-        {% if manager_leave_form %}
-            {{ manager_leave_form.as_p }}
-        {% else %}
-            <div>
-                <label for="id_subject" class="block text-sm font-medium text-gray-700">Subject</label>
-                <input type="text" name="subject" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-indigo-500 focus:border-indigo-500">
-            </div>
-            <div>
-                <label for="id_start_date" class="block text-sm font-medium text-gray-700">Start Date</label>
-                <input type="date" name="start_date" id="mgr_start_date" required class="half-day-start mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-indigo-500 focus:border-indigo-500">
-            </div>
-            <div>
-                <label for="id_end_date" class="block text-sm font-medium text-gray-700">End Date</label>
-                <input type="date" name="end_date" id="mgr_end_date" required class="half-day-end mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-indigo-500 focus:border-indigo-500">
-            </div>
-            {% include 'includes/half_day_fields.html' %}
-            <div>
-                <label for="id_leave_type" class="block text-sm font-medium text-gray-700">Leave Type</label>
-                <select name="leave_type" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-indigo-500 focus:border-indigo-500">
-                    <option value="AL">Annual Leave</option>
-                    <option value="ML">Medical Leave</option>
-                </select>
-            </div>
-            <div>
-                <label for="id_description" class="block text-sm font-medium text-gray-700">Reason</label>
-                <textarea name="description" rows="4" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
-            </div>
-        {% endif %}
-        <div class="flex justify-end space-x-3 pt-4">
-          <button type="button" @click="openApplyLeave = false" class="px-4 py-2 border rounded-md text-gray-700 hover:bg-gray-50">Cancel</button>
-          <button type="submit" class="px-4 py-2 bg-gray-800 text-white rounded-md hover:bg-gray-900">Submit</button>
-        </div>
-      </form>
-    </div>
+<!-- Notification Toast -->
+<div x-show="showNotification" x-transition class="fixed top-5 right-5 z-50 max-w-sm w-full px-4" style="display: none;">
+  <div :class="notificationType === 'success' ? 'bg-emerald-50 border-emerald-500 text-emerald-800' : 'bg-rose-50 border-rose-500 text-rose-800'"
+       class="border-l-4 p-4 rounded-xl shadow-lg flex items-center justify-between">
+    <p class="text-sm font-medium" x-text="notificationMessage"></p>
+    <button @click="showNotification = false" class="ml-3 text-slate-400 hover:text-slate-700">&times;</button>
   </div>
 </div>
-<!-- Slide-over for Add Employee -->
-<div x-show="openAddEmployee" style="display: none;" x-transition:enter="ease-in-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in-out duration-300" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-black bg-opacity-50 z-40" @click="openAddEmployee = false"></div>
 
-<div x-show="openAddEmployee" style="display: none;" x-transition:enter="transition ease-in-out duration-300 transform" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in-out duration-300 transform" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full" class="fixed top-0 right-0 w-full max-w-3xl h-full bg-white shadow-2xl z-50 overflow-y-auto">
-    <div class="flex flex-col h-full">
-        <!-- Header -->
-        <div class="flex justify-between items-center px-8 py-5 border-b bg-[#1E184D]">
-            <h2 class="text-xl font-bold text-white">Add New Employee</h2>
-            <button @click="openAddEmployee = false" class="text-white hover:text-gray-200 text-3xl font-light transition-colors">&times;</button>
+<!-- Slide-over: Apply Leave -->
+<div x-show="openApplyLeave" style="display: none;" x-transition.opacity class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40" @click="openApplyLeave = false"></div>
+<div x-show="openApplyLeave" style="display: none;"
+     x-transition:enter="transition ease-in-out duration-300 transform" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+     x-transition:leave="transition ease-in-out duration-300 transform" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
+     class="fixed top-0 right-0 w-full max-w-md h-full bg-white shadow-2xl z-50 flex flex-col">
+  <div class="flex justify-between items-center px-6 py-5 bg-slate-900 text-white">
+    <h2 class="text-lg font-bold">Apply for Leave</h2>
+    <button @click="openApplyLeave = false" class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
+  </div>
+  <div class="p-6 flex-1 overflow-y-auto">
+    <form method="post" action="{% url 'managers:manager_apply_leave' %}" class="space-y-4">
+      {% csrf_token %}
+      {% if manager_leave_form %}
+        {{ manager_leave_form.as_p }}
+      {% else %}
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Subject *</label>
+          <input type="text" name="subject" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
         </div>
-
-        <!-- Form Content -->
-        <div class="p-8 flex-1 bg-gray-50">
-            <form id="addEmployeeForm" method="POST" action="{% url 'managers:add_employe' %}" enctype="multipart/form-data" class="space-y-6">
-                {% csrf_token %}
-                {{ employe_form.employe_id }}
-
-                <!-- Error Messages -->
-                <div id="formErrors" class="{% if user_form.errors or employe_form.errors %}block{% else %}hidden{% endif %} bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm">
-                    <p class="text-sm text-red-700 whitespace-pre-wrap">
-                        {% if user_form.errors or employe_form.errors %}Please correct the following errors:{% for field in user_form %}{% for error in field.errors %}
-- {{ field.label }}: {{ error }}{% endfor %}{% endfor %}{% for field in employe_form %}{% for error in field.errors %}
-- {{ field.label }}: {{ error }}{% endfor %}{% endfor %}
-                        {% endif %}
-                    </p>
-                </div>
-
-                <!-- Personal Information Section -->
-                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                    <h3 class="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b">Personal Information</h3>
-                    
-                    <div class="grid grid-cols-2 gap-6">
-                        <div>
-                            <label for="first_name" class="block text-sm font-semibold text-gray-700 mb-2">First Name *</label>
-                            <input type="text" id="first_name" name="first_name" value="{{ user_form.first_name.value|default:'' }}" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                        </div>
-                        <div>
-                            <label for="last_name" class="block text-sm font-semibold text-gray-700 mb-2">Last Name *</label>
-                            <input type="text" id="last_name" name="last_name" value="{{ user_form.last_name.value|default:'' }}" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-6 mt-6">
-                        <div>
-                            <label for="email" class="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
-                            <input type="email" id="email" name="email" value="{{ user_form.email.value|default:'' }}" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                        </div>
-                        <div>
-                            <label for="phone_number" class="block text-sm font-semibold text-gray-700 mb-2">Phone Number *</label>
-                            <input type="tel" id="phone_number" name="phone_number" value="{{ user_form.phone_number.value|default:'' }}" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-6 mt-6">
-                        <div>
-                            <label for="gender" class="block text-sm font-semibold text-gray-700 mb-2">Gender *</label>
-                            <select id="gender" name="gender" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all bg-white">
-                                <option value="" {% if not user_form.gender.value %}selected{% endif %}>Select Gender</option>
-                                <option value="M" {% if user_form.gender.value == 'M' %}selected{% endif %}>Male</option>
-                                <option value="F" {% if user_form.gender.value == 'F' %}selected{% endif %}>Female</option>
-                                <option value="O" {% if user_form.gender.value == 'O' %}selected{% endif %}>Other</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="password" class="block text-sm font-semibold text-gray-700 mb-2">Password *</label>
-                            <input type="password" id="password" name="password" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Employment Details Section -->
-                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                    <h3 class="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b">Employment Details</h3>
-                    
-                    <div class="grid grid-cols-2 gap-6">
-                        <div>
-                            <label for="employe_id" class="block text-sm font-semibold text-gray-700 mb-2">Employee ID *</label>
-                            <input type="text" id="employe_id" name="employe_id" value="{{ employe_form.employe_id.value|default:'' }}" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                        </div>
-                        <div>
-                            <label for="department" class="block text-sm font-semibold text-gray-700 mb-2">Department *</label>
-                            <input type="text" id="department" name="department" value="{{ employe_form.department.value|default:'' }}" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-6 mt-6">
-                        <div>
-                            <label for="designation" class="block text-sm font-semibold text-gray-700 mb-2">Designation *</label>
-                            <input type="text" id="designation" name="designation" value="{{ employe_form.designation.value|default:'' }}" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                        </div>
-                        <div>
-                            <label for="date_of_joining" class="block text-sm font-semibold text-gray-700 mb-2">Date of Joining *</label>
-                            <input type="date" id="date_of_joining" name="date_of_joining" value="{{ employe_form.date_of_joining.value|default:''|date:'Y-m-d' }}" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-6 mt-6">
-                        <div>
-                            <label for="employment_Type" class="block text-sm font-semibold text-gray-700 mb-2">Employment Type *</label>
-                            <select id="employment_Type" name="employment_Type" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all bg-white">
-                                <option value="" {% if not employe_form.employment_Type.value %}selected{% endif %}>Select Type</option>
-                                <option value="Full-Time" {% if employe_form.employment_Type.value == 'Full-Time' %}selected{% endif %}>Full-Time</option>
-                                <option value="Part-Time" {% if employe_form.employment_Type.value == 'Part-Time' %}selected{% endif %}>Part-Time</option>
-                                <option value="Contract" {% if employe_form.employment_Type.value == 'Contract' %}selected{% endif %}>Contract</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="work_location" class="block text-sm font-semibold text-gray-700 mb-2">Work Location *</label>
-                            <input type="text" id="work_location" name="work_location" value="{{ employe_form.work_location.value|default:'' }}" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Profile Image Section -->
-                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                    <h3 class="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b">Profile Image</h3>
-                    <div>
-                        <label for="image" class="block text-sm font-semibold text-gray-700 mb-2">Upload Photo</label>
-                        <input type="file" id="image" name="image" accept="image/*" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                    </div>
-                </div>
-
-                <!-- Carry-forward Leave Section -->
-                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                    <h3 class="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b">Carry-forward Leaves</h3>
-                    <div>
-                        <label for="carryforward_granted" class="block text-sm font-semibold text-gray-700 mb-2">Manual Carry-forward Grant</label>
-                        <input type="number" id="carryforward_granted" name="carryforward_granted" value="0" min="0" max="18" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                        <p class="mt-2 text-xs text-gray-500">Initial carry-forward leaves to be granted to this employee. These will expire on March 31st.</p>
-                    </div>
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="flex justify-end space-x-4 pt-6">
-                    <button type="button" @click="openAddEmployee = false" class="px-6 py-3 border-2 border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-all">Cancel</button>
-                    <button type="submit" class="px-6 py-3 bg-[#1E184D] text-white rounded-lg font-medium hover:from-indigo-700 hover:to-indigo-800 shadow-md hover:shadow-lg transition-all disabled:bg-gray-400 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center">
-                        Create Employee
-                    </button>
-                </div>
-            </form>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Start Date *</label>
+            <input type="date" name="start_date" id="mgr_start_date" required class="half-day-start w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">End Date *</label>
+            <input type="date" name="end_date" id="mgr_end_date" required class="half-day-end w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+          </div>
         </div>
-    </div>
+        {% include 'includes/half_day_fields.html' %}
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Leave Type *</label>
+          <select name="leave_type" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none">
+            <option value="AL">Annual Leave</option>
+            <option value="ML">Medical Leave</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Reason *</label>
+          <textarea name="description" rows="4" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"></textarea>
+        </div>
+      {% endif %}
+      <div class="flex gap-3 pt-4 border-t border-slate-100">
+        <button type="button" @click="openApplyLeave = false" class="flex-1 py-2.5 border border-slate-300 rounded-xl text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancel</button>
+        <button type="submit" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm">Submit</button>
+      </div>
+    </form>
+  </div>
 </div>
-</body>
+
+<!-- Slide-over: Add Employee -->
+<div x-show="openAddEmployee" style="display: none;" x-transition.opacity class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40" @click="openAddEmployee = false"></div>
+<div x-show="openAddEmployee" style="display: none;"
+     x-transition:enter="transition ease-in-out duration-300 transform" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+     x-transition:leave="transition ease-in-out duration-300 transform" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
+     class="fixed top-0 right-0 w-full max-w-2xl h-full bg-white shadow-2xl z-50 flex flex-col">
+  <div class="flex justify-between items-center px-6 py-5 bg-slate-900 text-white">
+    <div>
+      <h2 class="text-lg font-bold">Add New Employee</h2>
+      <p class="text-xs text-slate-400">Onboard a new team member under your reporting line</p>
+    </div>
+    <button @click="openAddEmployee = false" class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
+  </div>
+
+  <div class="p-5 sm:p-6 flex-1 overflow-y-auto bg-slate-50">
+    <form id="addEmployeeForm" method="POST" action="{% url 'managers:add_employe' %}" enctype="multipart/form-data" class="space-y-5">
+      {% csrf_token %}
+      {{ employe_form.employe_id }}
+
+      {% if user_form.errors or employe_form.errors %}
+      <div class="bg-rose-50 border-l-4 border-rose-500 p-4 rounded-r-xl text-xs sm:text-sm text-rose-700">
+        {% for field in user_form %}{% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}
+        {% for field in employe_form %}{% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="bg-white border border-slate-200/80 p-5 rounded-2xl space-y-4">
+        <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Personal Information</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">First Name *</label>
+            <input type="text" name="first_name" value="{{ user_form.first_name.value|default:'' }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Last Name *</label>
+            <input type="text" name="last_name" value="{{ user_form.last_name.value|default:'' }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
+            <input type="email" name="email" value="{{ user_form.email.value|default:'' }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
+            <input type="tel" name="phone_number" value="{{ user_form.phone_number.value|default:'' }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Gender *</label>
+            <select name="gender" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white">
+              <option value="" {% if not user_form.gender.value %}selected{% endif %}>Select Gender</option>
+              <option value="M" {% if user_form.gender.value == 'M' %}selected{% endif %}>Male</option>
+              <option value="F" {% if user_form.gender.value == 'F' %}selected{% endif %}>Female</option>
+              <option value="O" {% if user_form.gender.value == 'O' %}selected{% endif %}>Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+            <input type="password" name="password" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm">
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200/80 p-5 rounded-2xl space-y-4">
+        <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Employment Details</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Employee ID *</label>
+            <input type="text" name="employe_id" value="{{ employe_form.employe_id.value|default:'' }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Department *</label>
+            <input type="text" name="department" value="{{ employe_form.department.value|default:'' }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Designation *</label>
+            <input type="text" name="designation" value="{{ employe_form.designation.value|default:'' }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Joining *</label>
+            <input type="date" name="date_of_joining" value="{{ employe_form.date_of_joining.value|default:''|date:'Y-m-d' }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Employment Type *</label>
+            <select name="employment_Type" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white">
+              <option value="" {% if not employe_form.employment_Type.value %}selected{% endif %}>Select Type</option>
+              <option value="Full-Time" {% if employe_form.employment_Type.value == 'Full-Time' %}selected{% endif %}>Full-Time</option>
+              <option value="Part-Time" {% if employe_form.employment_Type.value == 'Part-Time' %}selected{% endif %}>Part-Time</option>
+              <option value="Contract" {% if employe_form.employment_Type.value == 'Contract' %}selected{% endif %}>Contract</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Work Location *</label>
+            <input type="text" name="work_location" value="{{ employe_form.work_location.value|default:'' }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Profile Photo</label>
+            <input type="file" name="image" accept="image/*" class="w-full text-xs border border-slate-300 rounded-xl p-2 bg-slate-50 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Carry-forward Grant</label>
+            <input type="number" name="carryforward_granted" value="0" min="0" max="18" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row gap-3 pt-2">
+        <button type="button" @click="openAddEmployee = false" class="sm:w-1/3 py-2.5 border border-slate-300 bg-white rounded-xl text-slate-700 text-sm font-semibold">Cancel</button>
+        <button type="submit" class="sm:w-2/3 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm">Create Employee</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script src="{% static 'js/half-day-leave.js' %}"></script>
 <script>
-    function deleteItem(url, id) {
-        if (!url || !id) return;
-        
-        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-        
-        fetch(url, {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': csrftoken,
-                'X-Requested-With': 'XMLHttpRequest'
-            },
-        })
-        .then(response => {
-            if (response.ok) {
-                // If it was a redirect, follow it or just reload
-                window.location.reload();
-            } else {
-                return response.json().then(data => {
-                    alert(data.error || 'Deletion failed');
-                });
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('An error occurred');
-        });
-    }
-
-    // Global form submission loader
-    // This script is now handled by include
+  function deleteItem(url, id) {
+    if (!url || !id) return;
+    const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    fetch(url, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' },
+    })
+    .then(response => {
+      if (response.ok) { window.location.reload(); }
+      else { return response.json().then(data => { alert(data.error || 'Deletion failed'); }); }
+    })
+    .catch(() => alert('An error occurred'));
+  }
 </script>
-
 {% include 'includes/form_loader.html' %}
+</body>
 </html>

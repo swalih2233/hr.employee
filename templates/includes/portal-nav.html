@@ -1,0 +1,145 @@
+{% load static %}
+<header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <!-- Brand -->
+    <a href="{% if is_founder %}{% url 'managers:founder_dashboard' %}{% elif is_employee or is_employee_supervisor_view %}{% url 'employe:details' %}{% else %}{% url 'managers:manager_dashboard' %}{% endif %}"
+       class="flex items-center flex-shrink-0">
+      <img src="/media/images/Logo%20new.png" alt="Mavendoer" class="h-8 sm:h-9 w-auto object-contain">
+    </a>
+
+    <!-- Desktop Navigation -->
+    <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
+      {% if is_founder %}
+        <a href="{% url 'managers:founder_dashboard' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Dashboard</a>
+        <a href="{% url 'managers:holidays_list' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Holidays</a>
+        <a href="{% url 'managers:employees_list' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Employees</a>
+        <a href="{% url 'managers:previous_employees' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Previous Staff</a>
+        <a href="{% url 'managers:all_leave_history' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Leave Management</a>
+        <a href="{% url 'managers:approved_leaves_table' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Excel Table</a>
+      {% elif is_employee or is_employee_supervisor_view %}
+        <a href="{% url 'employe:details' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Profile</a>
+        <a href="{% url 'employe:leaveform' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Apply Leave</a>
+        <a href="{% url 'employe:leavelist' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Leave List</a>
+        <a href="{% url 'employe:subordinate_leave_requests' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Team Requests</a>
+      {% else %}
+        <a href="{% url 'managers:manager_dashboard' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Dashboard</a>
+        <a href="{% url 'managers:leavelist' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Employee Requests</a>
+        <a href="{% url 'managers:employee_leave_history' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Team History</a>
+        <a href="{% url 'managers:manager_leave_history' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">My Leaves</a>
+        <a href="{% url 'managers:manager_apply_leave' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Apply Leave</a>
+        <a href="{% url 'managers:view_profile' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Profile</a>
+      {% endif %}
+    </nav>
+
+    <!-- Right Controls -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button type="button" id="portal-mobile-btn" aria-label="Open menu"
+              class="md:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800">
+        <i class="fas fa-bars text-lg"></i>
+      </button>
+
+      <div class="relative">
+        <button type="button" id="portal-profile-btn"
+                class="flex items-center gap-2 p-1 pr-2 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          {% if profile.image %}
+            <img src="{{ profile.image.url }}" alt="{{ user.first_name }}" class="w-8 h-8 rounded-full object-cover">
+          {% else %}
+            <div class="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
+              {{ user.first_name|first|upper }}{{ user.last_name|first|upper|default:'' }}
+            </div>
+          {% endif %}
+          <span class="hidden sm:inline text-xs font-medium text-slate-200 max-w-[120px] truncate">{{ user.get_full_name|default:user.email }}</span>
+          <i class="fas fa-chevron-down text-[10px] text-slate-400 hidden sm:inline"></i>
+        </button>
+
+        <div id="portal-profile-menu"
+             class="hidden absolute right-0 mt-2 w-52 rounded-xl bg-white text-slate-700 shadow-xl ring-1 ring-slate-200 py-1.5 z-50">
+          <div class="px-4 py-2 border-b border-slate-100">
+            <p class="text-sm font-semibold text-slate-900 truncate">{{ user.get_full_name|default:user.email }}</p>
+            <p class="text-xs text-slate-500 truncate">{{ user.email }}</p>
+          </div>
+          {% if is_manager %}
+            <a href="{% url 'managers:view_profile' %}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50">
+              <i class="fas fa-user w-4 text-slate-400"></i>My Profile
+            </a>
+          {% elif is_employee or is_employee_supervisor_view %}
+            <a href="{% url 'employe:details' %}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50">
+              <i class="fas fa-user w-4 text-slate-400"></i>My Profile
+            </a>
+          {% endif %}
+          <a href="{% if is_employee or is_employee_supervisor_view %}{% url 'employe:logout' %}{% else %}{% url 'managers:logout' %}{% endif %}"
+             class="flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-medium">
+            <i class="fas fa-sign-out-alt w-4"></i>Sign Out
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Mobile Drawer -->
+<div id="portal-mob-overlay" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 md:hidden"></div>
+<aside id="portal-mob-drawer"
+       class="fixed top-0 right-0 h-full w-72 max-w-[85vw] bg-slate-900 text-white z-50 transform translate-x-full transition-transform duration-300 ease-out md:hidden flex flex-col justify-between p-5 overflow-y-auto shadow-2xl">
+  <div>
+    <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+      <img src="/media/images/Logo%20new.png" alt="Mavendoer" class="h-7 w-auto object-contain">
+      <button type="button" id="portal-mob-close" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+        <i class="fas fa-times text-lg"></i>
+      </button>
+    </div>
+
+    <nav class="mt-4 space-y-1 text-sm font-medium">
+      {% if is_founder %}
+        <a href="{% url 'managers:founder_dashboard' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Dashboard</a>
+        <a href="{% url 'managers:holidays_list' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Holidays</a>
+        <a href="{% url 'managers:employees_list' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Employees</a>
+        <a href="{% url 'managers:previous_employees' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Previous Employees</a>
+        <a href="{% url 'managers:all_leave_history' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Leave Management</a>
+        <a href="{% url 'managers:approved_leaves_table' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Excel Table</a>
+      {% elif is_employee or is_employee_supervisor_view %}
+        <a href="{% url 'employe:details' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">My Profile</a>
+        <a href="{% url 'employe:leaveform' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Apply Leave</a>
+        <a href="{% url 'employe:leavelist' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Leave List</a>
+        <a href="{% url 'employe:subordinate_leave_requests' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Team Requests</a>
+      {% else %}
+        <a href="{% url 'managers:manager_dashboard' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Dashboard</a>
+        <a href="{% url 'managers:leavelist' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Employee Requests</a>
+        <a href="{% url 'managers:employee_leave_history' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Team History</a>
+        <a href="{% url 'managers:manager_leave_history' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">My Leaves</a>
+        <a href="{% url 'managers:manager_apply_leave' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Apply Leave</a>
+        <a href="{% url 'managers:view_profile' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Profile</a>
+      {% endif %}
+    </nav>
+  </div>
+
+  <div class="pt-4 border-t border-slate-800">
+    <a href="{% if is_employee or is_employee_supervisor_view %}{% url 'employe:logout' %}{% else %}{% url 'managers:logout' %}{% endif %}"
+       class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 text-sm font-semibold">
+      <i class="fas fa-sign-out-alt"></i>Sign Out
+    </a>
+  </div>
+</aside>
+
+<script>
+(function() {
+  const btn = document.getElementById('portal-profile-btn');
+  const menu = document.getElementById('portal-profile-menu');
+  const mBtn = document.getElementById('portal-mobile-btn');
+  const mClose = document.getElementById('portal-mob-close');
+  const mOv = document.getElementById('portal-mob-overlay');
+  const mDr = document.getElementById('portal-mob-drawer');
+
+  if (btn && menu) {
+    btn.addEventListener('click', function(e) { e.stopPropagation(); menu.classList.toggle('hidden'); });
+    document.addEventListener('click', function(e) {
+      if (!btn.contains(e.target) && !menu.contains(e.target)) menu.classList.add('hidden');
+    });
+  }
+  function openMob() { if (mOv && mDr) { mOv.classList.remove('hidden'); mDr.classList.remove('translate-x-full'); } }
+  function closeMob() { if (mOv && mDr) { mDr.classList.add('translate-x-full'); mOv.classList.add('hidden'); } }
+  if (mBtn) mBtn.addEventListener('click', openMob);
+  if (mClose) mClose.addEventListener('click', closeMob);
+  if (mOv) mOv.addEventListener('click', closeMob);
+})();
+</script>
