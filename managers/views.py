@@ -1597,10 +1597,25 @@ def edit_employe(request, id):
     if request.method == 'POST':
         try:
             # Update User fields
+            new_email = (request.POST.get('email') or '').strip()
+            if new_email and new_email != user.email:
+                if User.objects.filter(email__iexact=new_email).exclude(pk=user.pk).exists():
+                    messages.error(request, "This email address is already in use by another account.")
+                    return render(request, 'managers/edit_employe.html', {'employe': employe, 'user': user})
+                user.email = new_email
+                user.username = new_email
             user.first_name = request.POST.get('first_name', user.first_name)
             user.last_name = request.POST.get('last_name', user.last_name)
             user.phone_number = request.POST.get('phone_number', user.phone_number)
             user.gender = request.POST.get('gender', user.gender)
+            dob = (request.POST.get('date_of_birth') or '').strip()
+            if dob:
+                try:
+                    user.date_of_birth = datetime.strptime(dob, "%Y-%m-%d").date()
+                except (ValueError, TypeError):
+                    pass
+            elif 'date_of_birth' in request.POST:
+                user.date_of_birth = None
             user.save()
 
             # Update Employee fields
@@ -2565,13 +2580,21 @@ def edit_profile(request):
             user = manager.user
             user.first_name = form.cleaned_data['first_name']
             user.last_name = form.cleaned_data['last_name']
+            new_email = (form.cleaned_data.get('email') or '').strip()
+            if new_email:
+                user.email = new_email
+                user.username = new_email
             user.phone_number = form.cleaned_data['phone_number']
             user.gender = form.cleaned_data['gender']
             user.date_of_birth = form.cleaned_data['date_of_birth']
             user.save()
             
-            # Update Manager model fields (manager_id, designation, image)
-            form.save()
+            # Update Manager model fields (manager_id, department, designation, work_location, image)
+            updated_manager = form.save()
+            if 'image' in request.FILES:
+                for linked_emp in Employe.objects.filter(user=user):
+                    linked_emp.image = updated_manager.image
+                    linked_emp.save(update_fields=['image'])
             
             # Update or create related models
             AddressManager.objects.update_or_create(
@@ -2622,6 +2645,61 @@ def edit_profile(request):
         'form': form,
     }
     return render(request, 'managers/edit_profile.html', context)
+
+
+@login_required(login_url='/managers/founder/login/')
+@allow_founder
+def founder_edit_profile(request):
+    """Allow founders to edit their personal details and profile image."""
+    founder = get_object_or_404(Founder, user=request.user)
+    user = founder.user
+
+    if request.method == 'POST':
+        new_email = (request.POST.get('email') or '').strip()
+        if new_email and new_email != user.email:
+            if User.objects.filter(email__iexact=new_email).exclude(pk=user.pk).exists():
+                messages.error(request, "This email address is already in use by another account.")
+                return render(request, 'managers/founder_edit_profile.html', {'founder': founder, 'user': user})
+            user.email = new_email
+            user.username = new_email
+
+        user.first_name = request.POST.get('first_name', '').strip() or user.first_name
+        user.last_name = request.POST.get('last_name', '').strip() or user.last_name
+        user.phone_number = request.POST.get('phone_number', '')
+        user.gender = request.POST.get('gender') or user.gender
+
+        dob = (request.POST.get('date_of_birth') or '').strip()
+        if dob:
+            try:
+                user.date_of_birth = datetime.strptime(dob, "%Y-%m-%d").date()
+            except (ValueError, TypeError):
+                pass
+        else:
+            user.date_of_birth = None
+        user.save()
+
+        founder.department = request.POST.get('department', '')
+        founder.designation = request.POST.get('designation', '')
+        founder.work_location = request.POST.get('work_location', '')
+        founder.employment_Type = request.POST.get('employment_Type') or founder.employment_Type
+        doj = (request.POST.get('date_of_joining') or '').strip()
+        if doj:
+            try:
+                founder.date_of_joining = datetime.strptime(doj, "%Y-%m-%d").date()
+            except (ValueError, TypeError):
+                pass
+        else:
+            founder.date_of_joining = None
+
+        uploaded_image = request.FILES.get('image')
+        if uploaded_image:
+            founder.image = uploaded_image
+        founder.save()
+
+        messages.success(request, "Founder profile updated successfully!")
+        return redirect('managers:founder_dashboard')
+
+    return render(request, 'managers/founder_edit_profile.html', {'founder': founder, 'user': user})
 
 @login_required
 def manager_employee_leave_detail(request, employee_id):

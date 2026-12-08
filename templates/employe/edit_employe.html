@@ -74,9 +74,12 @@
               <label for="image" class="block text-slate-700 font-semibold text-xs sm:text-sm mb-1">Profile Image</label>
               <div class="flex flex-col sm:flex-row sm:items-center gap-4">
                 {% if employe.image %}
-                  <img src="{{ employe.image.url }}" alt="Profile" class="w-16 h-16 rounded-2xl border border-slate-200 object-cover flex-shrink-0">
+                  <img id="emp-photo-preview" src="{{ employe.image.url }}" alt="Profile" class="w-16 h-16 rounded-2xl border border-slate-200 object-cover flex-shrink-0">
+                {% else %}
+                  <img id="emp-photo-preview" src="" alt="Profile" class="hidden w-16 h-16 rounded-2xl border border-slate-200 object-cover flex-shrink-0">
                 {% endif %}
                 <input type="file" id="image" name="image" accept="image/*"
+                       onchange="if(this.files && this.files[0]){ const img = document.getElementById('emp-photo-preview'); img.src = URL.createObjectURL(this.files[0]); img.classList.remove('hidden'); }"
                        class="w-full bg-white border border-slate-300 p-2 rounded-xl text-xs sm:text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold">
               </div>
             </div>

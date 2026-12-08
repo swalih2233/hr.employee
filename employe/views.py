@@ -471,20 +471,20 @@ def cancel_leave(request, id):
 
 def get_int_or_none(value):
     try:
-        return int(value) if value.strip() else None
-    except (ValueError, TypeError):
+        return int(value) if value and str(value).strip() else None
+    except (ValueError, TypeError, AttributeError):
         return None
 
 def get_float_or_none(value):
     try:
-        return float(value) if value.strip() else 0
-    except (ValueError, TypeError):
+        return float(value) if value and str(value).strip() else 0
+    except (ValueError, TypeError, AttributeError):
         return 0
 
 def get_time_or_none(value):
     try:
-        return datetime.strptime(value.strip(), "%H:%M").time() if value.strip() else None
-    except (ValueError, TypeError):
+        return datetime.strptime(str(value).strip(), "%H:%M").time() if value and str(value).strip() else None
+    except (ValueError, TypeError, AttributeError):
         return None
 
 @login_required(login_url='/login')
@@ -501,6 +501,17 @@ def edit_employe(request, id):
 
     if request.method == 'POST':
         # User details
+        new_email = (request.POST.get('email') or '').strip()
+        if new_email and new_email != user.email:
+            if User.objects.filter(email__iexact=new_email).exclude(pk=user.pk).exists():
+                messages.error(request, "This email address is already in use by another account.")
+                return render(request, "employe/edit_employe.html", context={
+                    'employe': employe, 'user': user, 'contact': contact, 'address': address,
+                    'background': background, 'benefits': benefits, 'identification': identification,
+                    'schedule': schedule,
+                })
+            user.email = new_email
+            user.username = new_email
         user.first_name = request.POST.get('first_name')
         user.last_name = request.POST.get('last_name')
         user.phone_number = request.POST.get('phone_number')
@@ -516,12 +527,12 @@ def edit_employe(request, id):
         user.save()
 
         # Emergency Contact
-        contact.contact_name = request.POST.get('contact_name')
-        contact.contact_number = request.POST.get('contact_number')
-        contact.relationship = request.POST.get('relationship')
-        contact.country = request.POST.get('emergency_country')
-        contact.city = request.POST.get('emergency_city')
-        contact.pincode = request.POST.get('emergency_pincode')
+        contact.contact_name = request.POST.get('contact_name', contact.contact_name or '') or ''
+        contact.contact_number = request.POST.get('contact_number', contact.contact_number)
+        contact.relationship = request.POST.get('relationship', contact.relationship)
+        contact.country = request.POST.get('emergency_country', contact.country)
+        contact.city = request.POST.get('emergency_city', contact.city)
+        contact.pincode = request.POST.get('emergency_pincode', contact.pincode)
         contact.save()
 
         # Employee details
@@ -540,7 +551,16 @@ def edit_employe(request, id):
         employe.reporting_manager = request.POST.get('reporting_manager')
         employe.work_location = request.POST.get('work_location')
         employe.employe_status = request.POST.get('employe_status')
+        uploaded_image = request.FILES.get('image')
+        if uploaded_image:
+            employe.image = uploaded_image
         employe.save()
+
+        if uploaded_image:
+            from managers.models import Manager
+            for linked_mgr in Manager.objects.filter(user=user):
+                linked_mgr.image = employe.image
+                linked_mgr.save(update_fields=['image'])
 
         # Address
         address.permanent_address = request.POST.get('permanent_address')
@@ -559,9 +579,10 @@ def edit_employe(request, id):
             benefits.branch_name = request.POST.get('branch_name')
         if 'ifsc_code' in request.POST:
             benefits.ifsc_code = request.POST.get('ifsc_code')
-        benefits.pancard = request.POST.get('pancard')
-        benefits.pf_fund = get_float_or_none(request.POST.get('pf_fund'))
-        benefits.state_insurance_number = request.POST.get('state_insurance_number')
+        benefits.pancard = request.POST.get('pancard', benefits.pancard)
+        pf_val = get_float_or_none(request.POST.get('pf_fund'))
+        benefits.pf_fund = pf_val if pf_val is not None else (benefits.pf_fund if benefits.pf_fund is not None else 0.0)
+        benefits.state_insurance_number = request.POST.get('state_insurance_number', benefits.state_insurance_number)
         benefits.save()
 
         # Background
@@ -570,6 +591,8 @@ def edit_employe(request, id):
         background.save()
 
         # Identification
+        if 'identification_type' in request.POST:
+            identification.employe_type = request.POST.get('identification_type') or None
         identification.work_authorization = request.POST.get('work_authorization')
         identification.save()
 

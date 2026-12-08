@@ -117,6 +117,7 @@ class UnifiedLeaveRequestForm(forms.ModelForm):
 class ManagerProfileForm(forms.ModelForm):
     first_name = forms.CharField(max_length=30, required=True)
     last_name = forms.CharField(max_length=30, required=True)
+    email = forms.EmailField(required=True)
     phone_number = forms.CharField(max_length=15, required=False)
     gender = forms.ChoiceField(choices=User.GENDER_CHOICES, required=False)
     date_of_birth = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}))
@@ -146,13 +147,21 @@ class ManagerProfileForm(forms.ModelForm):
 
     class Meta:
         model = Manager
-        fields = ['manager_id', 'designation', 'image', 'date_of_joining']
+        fields = ['manager_id', 'department', 'designation', 'work_location', 'image', 'date_of_joining']
+
+    def clean_email(self):
+        email = (self.cleaned_data.get('email') or '').strip()
+        if email and self.instance and self.instance.user_id:
+            if User.objects.filter(email__iexact=email).exclude(pk=self.instance.user_id).exists():
+                raise forms.ValidationError("This email address is already in use by another account.")
+        return email
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.user:
             self.fields['first_name'].initial = self.instance.user.first_name
             self.fields['last_name'].initial = self.instance.user.last_name
+            self.fields['email'].initial = self.instance.user.email
             self.fields['phone_number'].initial = self.instance.user.phone_number
             self.fields['gender'].initial = self.instance.user.gender
             self.fields['date_of_birth'].initial = self.instance.user.date_of_birth

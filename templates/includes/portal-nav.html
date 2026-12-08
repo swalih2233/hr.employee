@@ -58,7 +58,11 @@
             <p class="text-sm font-semibold text-slate-900 truncate">{{ user.get_full_name|default:user.email }}</p>
             <p class="text-xs text-slate-500 truncate">{{ user.email }}</p>
           </div>
-          {% if is_manager %}
+          {% if is_founder %}
+            <a href="{% url 'managers:founder_edit_profile' %}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50">
+              <i class="fas fa-user-edit w-4 text-indigo-500"></i>Edit My Profile
+            </a>
+          {% elif is_manager %}
             <a href="{% url 'managers:view_profile' %}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50">
               <i class="fas fa-user w-4 text-slate-400"></i>My Profile
             </a>
@@ -97,6 +101,7 @@
         <a href="{% url 'managers:previous_employees' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Previous Employees</a>
         <a href="{% url 'managers:all_leave_history' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Leave Management</a>
         <a href="{% url 'managers:approved_leaves_table' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Excel Table</a>
+        <a href="{% url 'managers:founder_edit_profile' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Edit My Profile</a>
       {% elif is_employee or is_employee_supervisor_view %}
         <a href="{% url 'employe:details' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">My Profile</a>
         <a href="{% url 'employe:leaveform' %}" class="block px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200">Apply Leave</a>

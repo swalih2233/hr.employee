@@ -182,6 +182,9 @@
               <p class="text-sm font-semibold text-slate-900 truncate">{{ user.get_full_name|default:user.first_name|default:'Founder' }}</p>
               <p class="text-xs text-slate-500 truncate">{{ user.email }}</p>
             </div>
+            <a href="{% url 'managers:founder_edit_profile' %}" class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-slate-50">
+              <i class="fas fa-user-edit w-4 text-indigo-500"></i>Edit My Profile
+            </a>
             <a href="{% url 'managers:approved_leaves_table' %}" class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-slate-50">
               <i class="fas fa-table w-4 text-slate-400"></i>View Excel Table
             </a>
@@ -209,11 +212,8 @@
         <a href="{% url 'managers:holidays_list' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Holidays</a>
         <a href="#managers-section" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Managers</a>
         <a href="{% url 'managers:employees_list' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">Employees</a>
-        <a href="{% url 'managers:previous_employees' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition inline-flex items-center gap-1.5">
-          <span>Previous Employees</span>
-          {% if previous_employees_count %}
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">{{ previous_employees_count }}</span>
-          {% endif %}
+        <a href="{% url 'managers:previous_employees' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition">
+          Previous Employees
         </a>
         <a href="{% url 'managers:all_leave_history' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition inline-flex items-center gap-1.5">
           <span>Leave Management</span>
@@ -294,11 +294,8 @@
       <a href="{% url 'managers:employees_list' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
         <i class="fas fa-users w-4 text-indigo-400"></i>Employees
       </a>
-      <a href="{% url 'managers:previous_employees' %}" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
-        <span class="flex items-center gap-3"><i class="fas fa-user-clock w-4 text-amber-400"></i>Previous Employees</span>
-        {% if previous_employees_count %}
-          <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-400/20 text-amber-300">{{ previous_employees_count }}</span>
-        {% endif %}
+      <a href="{% url 'managers:previous_employees' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
+        <i class="fas fa-user-clock w-4 text-amber-400"></i>Previous Employees
       </a>
       <a href="{% url 'managers:all_leave_history' %}" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
         <span class="flex items-center gap-3"><i class="fas fa-calendar-check w-4 text-indigo-400"></i>Leave Management</span>
@@ -307,6 +304,9 @@
             <span class="bg-rose-500 text-white text-xs font-bold rounded-full px-2 py-0.5">{{ total_pending }}</span>
           {% endif %}
         {% endwith %}
+      </a>
+      <a href="{% url 'managers:founder_edit_profile' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
+        <i class="fas fa-user-edit w-4 text-indigo-400"></i>Edit My Profile
       </a>
       <a href="{% url 'managers:approved_leaves_table' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800">
         <i class="fas fa-table w-4 text-indigo-400"></i>View Excel Table
@@ -339,6 +339,22 @@
 
 <!-- ========================= MAIN CONTAINER ========================= -->
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 min-w-0">
+
+  {% if messages %}
+  <div class="space-y-2">
+    {% for message in messages %}
+      <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm font-medium border shadow-sm
+        {% if message.tags == 'error' %}bg-rose-50 text-rose-800 border-rose-200
+        {% elif message.tags == 'warning' %}bg-amber-50 text-amber-800 border-amber-200
+        {% else %}bg-emerald-50 text-emerald-800 border-emerald-200{% endif %}">
+        <span>{{ message }}</span>
+        <button type="button" onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100 text-xs">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
 
   <!-- Welcome / Hero Strip + Mobile Search -->
   <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
@@ -963,6 +979,7 @@
                         leaveUrl: '{% url 'managers:founder_manager_leave_detail' manager.id %}',
                         profileUrl: '{% url 'managers:manager_full_details' manager.id %}',
                         moveUrl: '{% url 'managers:move_manager_to_previous' manager.id %}',
+                        deleteUrl: '{% url 'managers:delete_manager' manager.id %}',
                         id: '{{ manager.id }}',
                         type: 'manager',
                         name: '{{ manager.user.get_full_name|default:manager.user.email|escapejs }}'
@@ -1010,6 +1027,7 @@
                     leaveUrl: '{% url 'managers:founder_manager_leave_detail' manager.id %}',
                     profileUrl: '{% url 'managers:manager_full_details' manager.id %}',
                     moveUrl: '{% url 'managers:move_manager_to_previous' manager.id %}',
+                    deleteUrl: '{% url 'managers:delete_manager' manager.id %}',
                     id: '{{ manager.id }}',
                     type: 'manager',
                     name: '{{ manager.user.get_full_name|default:manager.user.email|escapejs }}'
@@ -1038,7 +1056,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <a href="{% url 'managers:previous_employees' %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 px-3 py-2 rounded-xl whitespace-nowrap transition">
           <i class="fas fa-user-clock"></i>
-          <span>Previous Employees{% if previous_employees_count %} ({{ previous_employees_count }}){% endif %}</span>
+          <span>Previous Employees</span>
         </a>
         <a href="{% url 'managers:employees_list' %}" class="inline-flex items-center justify-center text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 px-4 py-2 rounded-xl whitespace-nowrap transition">
           View All
@@ -1095,6 +1113,7 @@
                           leaveUrl: '{% url 'managers:founder_employee_leave_detail' employee.id %}',
                           profileUrl: '{% url 'managers:details' employee.id %}',
                           moveUrl: '{% url 'managers:move_employee_to_previous' employee.id %}',
+                          deleteUrl: '{% url 'managers:delete_employee' employee.id %}',
                           id: '{{ employee.id }}',
                           type: 'employee',
                           name: '{{ employee.user.get_full_name|default:employee.user.email|escapejs }}'
@@ -1147,6 +1166,7 @@
                     leaveUrl: '{% url 'managers:founder_employee_leave_detail' employee.id %}',
                     profileUrl: '{% url 'managers:details' employee.id %}',
                     moveUrl: '{% url 'managers:move_employee_to_previous' employee.id %}',
+                    deleteUrl: '{% url 'managers:delete_employee' employee.id %}',
                     id: '{{ employee.id }}',
                     type: 'employee',
                     name: '{{ employee.user.get_full_name|default:employee.user.email|escapejs }}'
@@ -1252,6 +1272,11 @@
           @click="triggerMoveToPrevious()"
           class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-sm text-amber-700 hover:bg-amber-50 font-semibold">
     <i class="fas fa-user-minus w-4"></i>Move to Previous Employees
+  </button>
+  <button type="button"
+          @click="triggerDeleteItem()"
+          class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-semibold">
+    <i class="fas fa-trash-alt w-4"></i><span x-text="rowMenu.type === 'manager' ? 'Delete Manager' : 'Delete Employee'"></span>
   </button>
 </div>
 
@@ -1605,6 +1630,7 @@
         leaveUrl: '#',
         profileUrl: '#',
         moveUrl: '#',
+        deleteUrl: '#',
         id: '',
         type: '',
         name: ''
@@ -1665,7 +1691,7 @@
           return;
         }
         const rect = event.currentTarget.getBoundingClientRect();
-        const menuHeight = 148;
+        const menuHeight = 192;
         const spaceBelow = window.innerHeight - rect.bottom;
         const top = spaceBelow < menuHeight + 12
           ? Math.max(8, rect.top - menuHeight - 6)
@@ -1679,6 +1705,7 @@
           leaveUrl: data.leaveUrl,
           profileUrl: data.profileUrl,
           moveUrl: data.moveUrl,
+          deleteUrl: data.deleteUrl,
           id: data.id,
           type: data.type,
           name: data.name
@@ -1691,6 +1718,11 @@
         const { moveUrl, id, type, name } = this.rowMenu;
         this.closeActionMenu();
         moveToPrevious(moveUrl, id, type, name);
+      },
+      triggerDeleteItem() {
+        const { deleteUrl, id, type, name } = this.rowMenu;
+        this.closeActionMenu();
+        deleteItem(deleteUrl, id, type, name);
       },
       openSidebar(sidebarName) { this.activeSidebar = sidebarName; },
       closeSidebar() { this.activeSidebar = null; },
@@ -1770,12 +1802,14 @@
     return cookieValue;
   }
 
-  function deleteItem(url, id, type) {
-    if (confirm(`Are you sure you want to delete this ${type}?`)) {
+  function deleteItem(url, id, type, name) {
+    const label = name ? `${name} (${type})` : `this ${type}`;
+    if (confirm(`Are you sure you want to permanently delete ${label}? This action cannot be undone.`)) {
       fetch(url, {
         method: 'POST',
         headers: {
           'X-CSRFToken': getCookie('csrftoken'),
+          'X-Requested-With': 'XMLHttpRequest',
           'Content-Type': 'application/json'
         },
       })
@@ -1786,6 +1820,9 @@
         } else {
           alert(data.message || data.error || 'Delete failed.');
         }
+      })
+      .catch(() => {
+        alert('Delete request failed. Please try again.');
       });
     }
   }

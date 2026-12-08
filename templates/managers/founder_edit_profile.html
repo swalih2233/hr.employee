@@ -1,0 +1,118 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block container %}
+<div class="min-h-screen bg-slate-50">
+  {% include 'includes/portal-nav.html' %}
+
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+    <div>
+      <a href="{% url 'managers:founder_dashboard' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition">
+        <i class="fas fa-arrow-left text-xs"></i> Back to Dashboard
+      </a>
+    </div>
+
+    <div class="bg-white border border-slate-200/80 shadow-sm rounded-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-5">
+        <h1 class="text-xl sm:text-2xl font-bold">Edit Founder Profile</h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Update your personal details, role information, and profile photo</p>
+      </div>
+
+      <form method="POST" enctype="multipart/form-data" class="p-5 sm:p-8 space-y-6">
+        {% csrf_token %}
+
+        <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-4 sm:p-6">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-5">Personal Information</h2>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
+            <div class="shrink-0">
+              {% if founder.image %}
+                <img id="founder-photo-preview" src="{{ founder.image.url }}" alt="{{ user.get_full_name }}" class="h-20 w-20 object-cover rounded-2xl border border-slate-200">
+              {% else %}
+                <img id="founder-photo-preview" src="" alt="" class="hidden h-20 w-20 object-cover rounded-2xl border border-slate-200">
+                <div id="founder-photo-fallback" class="h-20 w-20 rounded-2xl bg-indigo-600 text-white text-2xl font-bold flex items-center justify-center">
+                  {{ user.first_name|first|upper }}{{ user.last_name|first|upper|default:'' }}
+                </div>
+              {% endif %}
+            </div>
+            <label class="block flex-1">
+              <span class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Profile Photo</span>
+              <input type="file" name="image" accept="image/*"
+                     onchange="if(this.files && this.files[0]){ const img = document.getElementById('founder-photo-preview'); const fb = document.getElementById('founder-photo-fallback'); img.src = URL.createObjectURL(this.files[0]); img.classList.remove('hidden'); if(fb){ fb.classList.add('hidden'); } }"
+                     class="block w-full bg-white border border-slate-300 rounded-xl p-2 text-xs sm:text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div>
+              <label for="first_name" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">First Name *</label>
+              <input type="text" id="first_name" name="first_name" value="{{ user.first_name|default:'' }}" required
+                     class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="last_name" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Last Name *</label>
+              <input type="text" id="last_name" name="last_name" value="{{ user.last_name|default:'' }}" required
+                     class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="email" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Email *</label>
+              <input type="email" id="email" name="email" value="{{ user.email|default:'' }}" required
+                     class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="phone_number" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Phone Number</label>
+              <input type="text" id="phone_number" name="phone_number" value="{{ user.phone_number|default:'' }}"
+                     class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="gender" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Gender</label>
+              <select id="gender" name="gender"
+                      class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                <option value="M" {% if user.gender == 'M' %}selected{% endif %}>Male</option>
+                <option value="F" {% if user.gender == 'F' %}selected{% endif %}>Female</option>
+                <option value="O" {% if user.gender == 'O' %}selected{% endif %}>Other</option>
+              </select>
+            </div>
+            <div>
+              <label for="date_of_birth" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Date of Birth</label>
+              <input type="date" id="date_of_birth" name="date_of_birth" value="{{ user.date_of_birth|date:'Y-m-d'|default:'' }}"
+                     class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-4 sm:p-6">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-4">Role &amp; Workspace Info</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div>
+              <label for="department" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Department</label>
+              <input type="text" id="department" name="department" value="{{ founder.department|default:'' }}"
+                     class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="designation" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Designation</label>
+              <input type="text" id="designation" name="designation" value="{{ founder.designation|default:'' }}"
+                     class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="work_location" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Work Location</label>
+              <input type="text" id="work_location" name="work_location" value="{{ founder.work_location|default:'' }}"
+                     class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="date_of_joining" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Joining Date</label>
+              <input type="date" id="date_of_joining" name="date_of_joining" value="{{ founder.date_of_joining|date:'Y-m-d'|default:'' }}"
+                     class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4 border-t border-slate-200">
+          <a href="{% url 'managers:founder_dashboard' %}" class="px-6 py-2.5 border border-slate-300 bg-white hover:bg-slate-50 rounded-xl text-sm font-semibold text-slate-700 text-center">Cancel</a>
+          <button type="submit" class="px-8 py-2.5 rounded-xl shadow-sm text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}

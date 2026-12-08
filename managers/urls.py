@@ -15,6 +15,7 @@ urlpatterns=[
 
     path("profile/", views.view_profile, name="view_profile"),
     path("profile/edit/", views.edit_profile, name="edit_profile"),
+    path("founder/profile/edit/", views.founder_edit_profile, name="founder_edit_profile"),
 
     path("manager/leave-details/<int:manager_id>/", views.founder_manager_leave_detail, name="founder_manager_leave_detail"),
     path("manager/full-details/<int:id>/", views.manager_full_details, name="manager_full_details"),
