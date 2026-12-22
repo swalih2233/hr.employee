@@ -7,22 +7,26 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
     <div>
-      <a href="{{ back_url|default:'/managers/founder-dashboard/' }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition">
+      <a href="{{ back_url|default:'/managers/founder-dashboard/' }}"
+        class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition">
         <i class="fas fa-arrow-left text-xs"></i>
         {% if is_former %}Back to Previous Employees{% else %}Back to Dashboard{% endif %}
       </a>
     </div>
 
     <!-- Header Card -->
-    <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-8 flex flex-col md:flex-row items-center md:items-start justify-between gap-5">
+    <section
+      class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-8 flex flex-col md:flex-row items-center md:items-start justify-between gap-5">
       <div class="flex flex-col md:flex-row items-center md:items-start gap-5">
         <div class="flex-shrink-0">
           {% if manager_obj.image %}
-            <img src="{{ manager_obj.image.url }}" alt="{{ manager_obj.user.get_full_name }}" class="w-24 h-24 rounded-full object-cover ring-4 ring-indigo-50 border border-slate-200 shadow-sm">
+          <img src="{{ manager_obj.image.url }}" alt="{{ manager_obj.user.get_full_name }}"
+            class="w-24 h-24 rounded-full object-cover ring-4 ring-indigo-50 border border-slate-200 shadow-sm">
           {% else %}
-            <div class="w-24 h-24 rounded-full bg-indigo-600 text-white text-2xl font-bold flex items-center justify-center ring-4 ring-indigo-50 shadow-sm">
-              {{ manager_obj.user.first_name|first|upper }}{{ manager_obj.user.last_name|first|upper|default:'' }}
-            </div>
+          <div
+            class="w-24 h-24 rounded-full bg-indigo-600 text-white text-2xl font-bold flex items-center justify-center ring-4 ring-indigo-50 shadow-sm">
+            {{ manager_obj.user.first_name|first|upper }}{{ manager_obj.user.last_name|first|upper|default:'' }}
+          </div>
           {% endif %}
         </div>
         <div class="text-center md:text-left">
@@ -33,7 +37,8 @@
             · Joined: <strong class="text-slate-700">{{ manager_obj.date_of_joining|date:"d M Y"|default:"N/A" }}</strong>
           </p>
           <div class="mt-3">
-            <a href="{% url 'managers:manager_full_details' manager_obj.id %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition">
+            <a href="{% url 'managers:manager_full_details' manager_obj.id %}"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition">
               Full Personal Details <i class="fas fa-arrow-right text-[10px]"></i>
             </a>
           </div>
@@ -41,16 +46,19 @@
       </div>
       <div>
         {% if is_former %}
-          <span class="px-4 py-1.5 bg-amber-100 text-amber-800 border border-amber-200 rounded-full text-xs font-bold uppercase tracking-wider">Former Manager</span>
+        <span
+          class="px-4 py-1.5 bg-amber-100 text-amber-800 border border-amber-200 rounded-full text-xs font-bold uppercase tracking-wider">Former Manager</span>
         {% else %}
-          <span class="px-4 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full text-xs font-bold uppercase tracking-wider">Manager</span>
+        <span
+          class="px-4 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full text-xs font-bold uppercase tracking-wider">Manager</span>
         {% endif %}
       </div>
     </section>
 
     <!-- Totals -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 text-white p-6 rounded-2xl shadow-sm flex items-center justify-between">
+      <div
+        class="bg-gradient-to-br from-indigo-600 to-indigo-800 text-white p-6 rounded-2xl shadow-sm flex items-center justify-between">
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-indigo-100">Annual Leave</p>
           <p class="text-4xl font-extrabold mt-2">{{ manager_obj.total_annual_leaves|leave_amount }}</p>
@@ -59,7 +67,8 @@
         <div class="bg-white/15 p-3.5 rounded-2xl"><i class="fas fa-calendar-days text-2xl"></i></div>
       </div>
 
-      <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-6 rounded-2xl shadow-sm flex items-center justify-between">
+      <div
+        class="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-6 rounded-2xl shadow-sm flex items-center justify-between">
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-amber-100">Medical Leave</p>
           <p class="text-4xl font-extrabold mt-2">{{ manager_obj.total_medical_leaves|leave_amount }}</p>
@@ -73,7 +82,8 @@
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
       <div class="bg-white border border-slate-200/80 border-l-4 border-l-emerald-500 p-4 sm:p-5 rounded-2xl shadow-sm">
         <p class="text-xs font-semibold text-emerald-700">Annual Available</p>
-        <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">{{ manager_obj.available_leaves|leave_amount }}</p>
+        <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">{{ manager_obj.available_leaves|leave_amount }}
+        </p>
       </div>
       <div class="bg-white border border-slate-200/80 border-l-4 border-l-rose-500 p-4 sm:p-5 rounded-2xl shadow-sm">
         <p class="text-xs font-semibold text-rose-700">Annual Taken</p>
@@ -104,7 +114,8 @@
       </div>
       <div class="hidden md:block overflow-x-auto">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+          <thead
+            class="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
             <tr>
               <th class="px-5 py-3">Subject</th>
               <th class="px-4 py-3">Type</th>
@@ -124,18 +135,29 @@
               <td class="px-4 py-3.5 text-xs text-slate-700">{{ request.get_leave_type_display }}</td>
               <td class="px-4 py-3.5 text-xs text-slate-700">{{ request|leave_days_count }}</td>
               <td class="px-4 py-3.5 text-xs text-slate-700">{{ request|leave_session_time }}</td>
-              <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">{{ request.start_date|date:"d M Y" }} to {{ request.end_date|date:"d M Y" }}</td>
+              <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">{{ request.start_date|date:"d M Y" }} to
+                {{ request.end_date|date:"d M Y" }}</td>
               <td class="px-4 py-3.5">
-                {% if request.is_withdrawn %}<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-purple-50 text-purple-700">Withdrawn</span>
-                {% elif request.is_withdrawal_requested %}<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700">Withdrawal Pending</span>
-                {% elif request.is_approved %}<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700">Approved</span>
-                {% elif request.is_rejected %}<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-700">Rejected</span>
-                {% elif request.is_cancelled %}<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700">Cancelled</span>
-                {% else %}<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-700">Pending</span>{% endif %}
+                {% if request.is_withdrawn %}<span
+                  class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-purple-50 text-purple-700">Withdrawn</span>
+                {% elif request.is_withdrawal_requested %}<span
+                  class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700">Withdrawal
+                  Pending</span>
+                {% elif request.is_approved %}<span
+                  class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700">Approved</span>
+                {% elif request.is_rejected %}<span
+                  class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-700">Rejected</span>
+                {% elif request.is_cancelled %}<span
+                  class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700">Cancelled</span>
+                {% else %}<span
+                  class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-700">Pending</span>{% endif %}
               </td>
             </tr>
             {% empty %}
-            <tr><td colspan="6" class="px-6 py-8 text-center text-slate-400 text-sm">No leave history records found for this manager.</td></tr>
+            <tr>
+              <td colspan="6" class="px-6 py-8 text-center text-slate-400 text-sm">No leave history records found for
+                this manager.</td>
+            </tr>
             {% endfor %}
           </tbody>
         </table>

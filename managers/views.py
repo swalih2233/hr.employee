@@ -346,18 +346,24 @@ def founder_dashboard(request):
 
     manager_leave_requests = UnifiedLeaveRequest.objects.filter(
         Q(requested_by_role='manager', is_approved=False, is_rejected=False, is_cancelled=False) |
-        Q(requested_by_role='manager', is_withdrawal_requested=True)
+        Q(requested_by_role='manager', is_withdrawal_requested=True),
+        manager__is_active=True,
+        manager__user__is_active=True,
     ).select_related('manager__user').order_by('-created_date')[:5]
 
     employee_leave_requests = LeaveRequest.objects.filter(
         Q(status='Pending', is_cancelled=False) |
-        Q(is_withdrawal_requested=True, is_withdrawn=False, withdrawal_rejected=False)
+        Q(is_withdrawal_requested=True, is_withdrawn=False, withdrawal_rejected=False),
+        employee__is_active=True,
+        employee__user__is_active=True,
     ).select_related('employee', 'employee__user').distinct().order_by('-created_date')[:5]
 
     recent_approved_leaves = []
     recent_manager_leaves = UnifiedLeaveRequest.objects.filter(
         requested_by_role='manager',
-        is_approved=True
+        is_approved=True,
+        manager__is_active=True,
+        manager__user__is_active=True,
     ).select_related('manager__user', 'approved_by').order_by('-id')[:5]
 
     for leave in recent_manager_leaves:
@@ -375,7 +381,9 @@ def founder_dashboard(request):
         })
 
     recent_employee_leaves = LeaveRequest.objects.filter(
-        status='Approved'
+        status='Approved',
+        employee__is_active=True,
+        employee__user__is_active=True,
     ).select_related('employee__user', 'approved_by').order_by('-id')[:5]
 
     for leave in recent_employee_leaves:
@@ -402,12 +410,16 @@ def founder_dashboard(request):
         requested_by_role='manager',
         is_approved=False,
         is_rejected=False,
-        is_cancelled=False
+        is_cancelled=False,
+        manager__is_active=True,
+        manager__user__is_active=True,
     ).count()
 
     pending_employee_leaves_count = LeaveRequest.objects.filter(
         status='Pending',
-        is_cancelled=False
+        is_cancelled=False,
+        employee__is_active=True,
+        employee__user__is_active=True,
     ).count()
 
     context = {
@@ -2278,20 +2290,30 @@ def all_leave_history(request):
     user_role = get_user_role(request.user)
     
     if user_role == 'founder':
-        # Fetch all leave requests for all employees
-        employee_leaves = LeaveRequest.objects.all().select_related('employee')
-        # Fetch all leave requests for all managers
+        # Fetch leave requests only for active employees and managers
+        employee_leaves = LeaveRequest.objects.filter(
+            employee__is_active=True,
+            employee__user__is_active=True,
+        ).select_related('employee')
         manager_leaves = UnifiedLeaveRequest.objects.filter(
-            requested_by_role='manager'
+            requested_by_role='manager',
+            manager__is_active=True,
+            manager__user__is_active=True,
         ).select_related('manager__user')
     else:
         # Fallback for managers or others - should ideally be filtered too
         try:
             manager = Manager.objects.get(user=request.user)
-            employee_leaves = LeaveRequest.objects.filter(employee__manager=manager).select_related('employee')
+            employee_leaves = LeaveRequest.objects.filter(
+                employee__manager=manager,
+                employee__is_active=True,
+                employee__user__is_active=True,
+            ).select_related('employee')
             manager_leaves = UnifiedLeaveRequest.objects.filter(
                 manager=manager,
-                requested_by_role='manager'
+                requested_by_role='manager',
+                manager__is_active=True,
+                manager__user__is_active=True,
             ).select_related('manager__user')
         except Manager.DoesNotExist:
             employee_leaves = LeaveRequest.objects.none()
@@ -2318,14 +2340,19 @@ def all_leave_history(request):
 @role_required('manager', 'founder')
 def employee_leave_history(request):
     if is_founder(request.user):
-        leave_requests = LeaveRequest.objects.all().select_related('employee').order_by('-created_date')
+        leave_requests = LeaveRequest.objects.filter(
+            employee__is_active=True,
+            employee__user__is_active=True,
+        ).select_related('employee').order_by('-created_date')
     else:
         try:
             manager = Manager.objects.get(user=request.user)
             from common.utils import get_employees_under_manager
             employees = get_employees_under_manager(manager)
             leave_requests = LeaveRequest.objects.filter(
-                employee__in=employees
+                employee__in=employees,
+                employee__is_active=True,
+                employee__user__is_active=True,
             ).order_by('-created_date')
         except Manager.DoesNotExist:
             leave_requests = LeaveRequest.objects.none()
