@@ -10,6 +10,7 @@ __pycache__/
 *.log
 db.sqlite3
 media/leave_reports/*.xlsx
+media/birthday_wishes_sent.json
 
 # Virtualenv
 venv/
