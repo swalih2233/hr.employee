@@ -322,6 +322,8 @@ def index(request):
 @allow_founder
 def founder_dashboard(request):
     from django.db.models import Q
+    from common.birthday_service import trigger_daily_birthday_check_async
+    trigger_daily_birthday_check_async()
     logged_in_founder = get_object_or_404(Founder, user=request.user)
     founders = Founder.objects.all()
     managers = Manager.objects.filter(is_active=True)
@@ -495,7 +497,12 @@ def download_approved_leaves_excel(request):
 @allow_founder
 def approved_leaves_table(request):
     from urllib.parse import urlencode
-    from common.leave_excel import HEADERS, collect_approved_leave_rows, sync_approved_leaves_excel
+    from common.leave_excel import (
+        HEADERS,
+        collect_approved_leave_rows,
+        summarize_approved_leave_rows,
+        sync_approved_leaves_excel,
+    )
 
     filter_date = request.GET.get('date') or request.GET.get('filter_date') or ''
     to_date = request.GET.get('to_date') or request.GET.get('end_date') or ''
@@ -509,6 +516,7 @@ def approved_leaves_table(request):
         start_date=filter_date or None,
         end_date=to_date or None,
     )
+    summary = summarize_approved_leave_rows(rows)
 
     download_params = {}
     if filter_date:
@@ -520,6 +528,7 @@ def approved_leaves_table(request):
     return render(request, "managers/approved_leaves_table.html", {
         "headers": HEADERS,
         "rows": rows,
+        "summary": summary,
         "filter_date": filter_date,
         "to_date": to_date,
         "download_query": download_query,
@@ -529,6 +538,8 @@ def approved_leaves_table(request):
 @login_required(login_url='/managers/login')
 @role_required('manager')
 def manager_dashboard(request):
+    from common.birthday_service import trigger_daily_birthday_check_async
+    trigger_daily_birthday_check_async()
     try:
         manager = Manager.objects.get(user=request.user)
     except Manager.DoesNotExist:

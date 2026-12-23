@@ -47,6 +47,8 @@ from users.models import OTP
 @login_required(login_url='/login')
 @allow_employee
 def details(request):
+    from common.birthday_service import trigger_daily_birthday_check_async
+    trigger_daily_birthday_check_async()
     user = request.user
     employe = get_object_or_404(Employe, user=user)
     sync_employee_profile_from_related(employe)

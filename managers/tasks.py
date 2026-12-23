@@ -427,3 +427,13 @@ def test_carryforward_system():
     except Exception as e:
         logger.error(f"Error in carryforward system test: {e}")
         raise
+
+
+@shared_task(bind=True, max_retries=3)
+def send_daily_birthday_wishes(self):
+    """Send daily birthday wishes from Mavendoer and notify assigned managers and founders."""
+    from common.birthday_service import send_birthday_wishes_for_date
+
+    result = send_birthday_wishes_for_date()
+    logger.info("Daily birthday task completed: %s", result)
+    return result

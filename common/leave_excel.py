@@ -20,7 +20,7 @@ HEADERS = [
     "Role",
     "Leave Type",
     "Applied Leave Dates",
-    "Days",
+    "Total Days",
     "Status",
     "Annual Leave Balance",
     "Sick Leave Balance",
@@ -235,7 +235,7 @@ def write_approved_leaves_workbook(path_or_buffer, rows):
             cell.alignment = Alignment(vertical="center", wrap_text=True)
             cell.border = thin
 
-    widths = [28, 16, 22, 16, 12, 16, 36, 10, 14, 22, 20]
+    widths = [28, 16, 22, 16, 12, 16, 36, 13, 14, 22, 20]
     for index, width in enumerate(widths, start=1):
         sheet.column_dimensions[get_column_letter(index)].width = width
 
@@ -261,3 +261,37 @@ def sync_approved_leaves_excel(filter_date=None, start_date=None, end_date=None)
     except Exception:
         logger.exception("Failed to update approved leaves Excel sheet")
         return None
+
+
+def _format_count(value):
+    num = round(float(value or 0), 2)
+    return int(num) if num.is_integer() else num
+
+
+def summarize_approved_leave_rows(rows):
+    """Return total Annual Leave and Sick Leave days/counts for the given rows."""
+    annual_days = 0.0
+    sick_days = 0.0
+    total_days = 0.0
+    annual_count = 0
+    sick_count = 0
+
+    for row in rows or []:
+        leave_type = row[5] if len(row) > 5 else ""
+        days = float(row[7] or 0) if len(row) > 7 else 0.0
+        total_days += days
+        if leave_type == "Annual Leave":
+            annual_days += days
+            annual_count += 1
+        elif leave_type == "Sick Leave":
+            sick_days += days
+            sick_count += 1
+
+    return {
+        "total_annual_days": _format_count(annual_days),
+        "total_sick_days": _format_count(sick_days),
+        "total_days": _format_count(total_days),
+        "annual_count": annual_count,
+        "sick_count": sick_count,
+        "total_records": len(rows or []),
+    }

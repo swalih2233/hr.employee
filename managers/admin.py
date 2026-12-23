@@ -6,7 +6,7 @@ from .models import Manager, Founder
 from .forms import ManagerAdminForm, FounderAdminForm
 from users.models import User
 from employe.models import Employe
-from common.utils import sync_employee_profile_from_related
+from common.utils import sync_employee_profile_from_related, sync_user_joining_date
 
 class EmployeInlineForm(forms.ModelForm):
     class Meta:
@@ -186,7 +186,7 @@ class ManagerAdmin(admin.ModelAdmin):
     search_fields = ('user__email', 'department')
     fieldsets = (
         ('Personal Info', {
-            'fields': ('email', 'password', 'first_name', 'last_name', 'image')
+            'fields': ('email', 'password', 'first_name', 'last_name', 'date_of_birth', 'image')
         }),
         ('Professional Info', {
             'fields': ('department', 'designation', 'manager_id', 'founder', 'date_of_joining', 'employment_Type', 'reporting_manager', 'work_location')
@@ -218,6 +218,7 @@ class ManagerAdmin(admin.ModelAdmin):
         password = form.cleaned_data.get('password')
         first_name = form.cleaned_data.get('first_name')
         last_name = form.cleaned_data.get('last_name')
+        date_of_birth = form.cleaned_data.get('date_of_birth')
 
         if change:
             user = obj.user
@@ -225,19 +226,22 @@ class ManagerAdmin(admin.ModelAdmin):
             user.username = email
             user.first_name = first_name
             user.last_name = last_name
+            user.date_of_birth = date_of_birth
             if password:
                 user.set_password(password)
             user.save()
         else:
-            user = User.objects.create_user(username=email, email=email, password=password, first_name=first_name, last_name=last_name, is_manager=True, is_employee=False)
+            user = User.objects.create_user(username=email, email=email, password=password, first_name=first_name, last_name=last_name, date_of_birth=date_of_birth, is_manager=True, is_employee=False)
             obj.user = user
         
         super().save_model(request, obj, form, change)
+        if 'date_of_joining' in form.changed_data:
+            sync_user_joining_date(obj.user, obj.date_of_joining)
 
 class FounderAdmin(admin.ModelAdmin):
     form = FounderAdminForm
     inlines = [FounderEmployeInline]
-    list_display = ('get_email', 'department', 'designation')
+    list_display = ('get_email', 'department', 'designation', 'date_of_joining')
     search_fields = ('user__email', 'department')
 
     def get_email(self, obj):
@@ -249,6 +253,7 @@ class FounderAdmin(admin.ModelAdmin):
         password = form.cleaned_data.get('password')
         first_name = form.cleaned_data.get('first_name')
         last_name = form.cleaned_data.get('last_name')
+        date_of_birth = form.cleaned_data.get('date_of_birth')
 
         if change:
             user = obj.user
@@ -256,14 +261,17 @@ class FounderAdmin(admin.ModelAdmin):
             user.username = email
             user.first_name = first_name
             user.last_name = last_name
+            user.date_of_birth = date_of_birth
             if password:
                 user.set_password(password)
             user.save()
         else:
-            user = User.objects.create_user(username=email, email=email, password=password, first_name=first_name, last_name=last_name, is_manager=True, is_employee=False)
+            user = User.objects.create_user(username=email, email=email, password=password, first_name=first_name, last_name=last_name, date_of_birth=date_of_birth, is_manager=True, is_employee=False)
             obj.user = user
         
         super().save_model(request, obj, form, change)
+        if 'date_of_joining' in form.changed_data:
+            sync_user_joining_date(obj.user, obj.date_of_joining)
 
 admin.site.register(Manager, ManagerAdmin)
 admin.site.register(Founder, FounderAdmin)

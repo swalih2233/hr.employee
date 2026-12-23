@@ -1,4 +1,5 @@
 from django import forms
+from django.contrib.admin.widgets import AdminDateWidget
 from common.utils import (
     format_user_manager_label,
     get_assigned_manager_user,
@@ -19,6 +20,7 @@ class EmployeAdminForm(forms.ModelForm):
     password = forms.CharField(widget=forms.PasswordInput, required=False, help_text="Leave blank to keep the current password.")
     first_name = forms.CharField(max_length=30, required=False)
     last_name = forms.CharField(max_length=30, required=False)
+    date_of_birth = forms.DateField(required=False, widget=AdminDateWidget(), label="Date of Birth")
     assigned_manager_user = UserManagerChoiceField(
         queryset=User.objects.none(),
         required=False,
@@ -49,6 +51,7 @@ class EmployeAdminForm(forms.ModelForm):
                 self.fields['email'].initial = self.instance.user.email
                 self.fields['first_name'].initial = self.instance.user.first_name
                 self.fields['last_name'].initial = self.instance.user.last_name
+                self.fields['date_of_birth'].initial = self.instance.user.date_of_birth
                 qs = qs.exclude(pk=self.instance.user_id)
                 self.fields['assigned_manager_user'].initial = get_assigned_manager_user(self.instance.user)
             self.fields['total_annual_allocated'].initial = self.instance.total_annual_leaves

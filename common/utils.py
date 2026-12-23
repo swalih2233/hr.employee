@@ -675,3 +675,28 @@ def can_withdraw_leave(leave, max_days=7):
     except Exception:
         today = timezone.now().date()
     return (today - ref_date).days <= max_days
+
+
+def get_user_joining_date(user):
+    """Return the first configured date_of_joining across Employe, Manager, or Founder profiles."""
+    if not user or not getattr(user, 'pk', None):
+        return None
+    from employe.models import Employe
+    from managers.models import Founder, Manager
+
+    for model in (Employe, Manager, Founder):
+        profile = model.objects.filter(user=user).only('date_of_joining').first()
+        if profile and profile.date_of_joining:
+            return profile.date_of_joining
+    return None
+
+
+def sync_user_joining_date(user, joining_date):
+    """Persist date_of_joining across every Employe, Manager, and Founder profile owned by user."""
+    if not user or not getattr(user, 'pk', None):
+        return
+    from employe.models import Employe
+    from managers.models import Founder, Manager
+
+    for model in (Employe, Manager, Founder):
+        model.objects.filter(user=user).update(date_of_joining=joining_date)

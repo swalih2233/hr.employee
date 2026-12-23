@@ -43,6 +43,12 @@ app.conf.beat_schedule = {
         'task': 'managers.tasks.test_carryforward_system',
         'schedule': crontab(minute=0, hour=2),
     },
+
+    # Daily birthday wish & manager/founder notifications at 12:00 AM IST (18:30 UTC)
+    'daily-birthday-wishes': {
+        'task': 'managers.tasks.send_daily_birthday_wishes',
+        'schedule': crontab(minute=30, hour=18),
+    },
 }
 
 # Timezone configuration

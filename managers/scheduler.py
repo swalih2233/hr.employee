@@ -93,6 +93,15 @@ class LeaveManagementScheduler:
             name='Daily Health Check',
             replace_existing=True
         )
+
+        # Daily Birthday Wishes at 12:00 AM IST (18:30 UTC)
+        self.scheduler.add_job(
+            func=self.send_birthday_wishes,
+            trigger=CronTrigger(hour=18, minute=30),
+            id='daily_birthday_wishes',
+            name='Daily Birthday Wishes',
+            replace_existing=True
+        )
     
     def grant_carryforward_leaves(self):
         """Grant carryforward leaves on December 31st"""
@@ -131,6 +140,14 @@ class LeaveManagementScheduler:
             logger.info("Daily health check completed successfully")
         except Exception as e:
             logger.error(f"Daily health check failed: {e}")
+
+    def send_birthday_wishes(self):
+        """Send daily birthday wishes and notifications."""
+        try:
+            logger.info("Running daily birthday wishes job...")
+            call_command('send_birthday_wishes')
+        except Exception as e:
+            logger.error(f"Daily birthday wishes failed: {e}")
     
     def start(self):
         """Start the scheduler"""

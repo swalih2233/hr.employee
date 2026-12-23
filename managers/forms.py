@@ -1,4 +1,5 @@
 from django import forms
+from django.contrib.admin.widgets import AdminDateWidget
 from users.models import User
 from employe.models import Employe, EMPLOYE_CHOICES
 from .models import Manager, Founder, UnifiedLeaveRequest
@@ -8,6 +9,7 @@ class ManagerAdminForm(forms.ModelForm):
     password = forms.CharField(widget=forms.PasswordInput, required=False)
     first_name = forms.CharField(max_length=30)
     last_name = forms.CharField(max_length=30)
+    date_of_birth = forms.DateField(required=False, widget=AdminDateWidget(), label="Date of Birth")
     total_annual_allocated = forms.FloatField(
         required=False,
         label="Total Annual Leaves Allocated",
@@ -36,6 +38,7 @@ class ManagerAdminForm(forms.ModelForm):
                 self.fields['email'].initial = self.instance.user.email
                 self.fields['first_name'].initial = self.instance.user.first_name
                 self.fields['last_name'].initial = self.instance.user.last_name
+                self.fields['date_of_birth'].initial = self.instance.user.date_of_birth
             self.fields['total_annual_allocated'].initial = self.instance.total_annual_leaves
             self.fields['total_medical_allocated'].initial = self.instance.total_medical_leaves
 
@@ -64,10 +67,11 @@ class FounderAdminForm(forms.ModelForm):
     password = forms.CharField(widget=forms.PasswordInput, required=False)
     first_name = forms.CharField(max_length=30)
     last_name = forms.CharField(max_length=30)
+    date_of_birth = forms.DateField(required=False, widget=AdminDateWidget(), label="Date of Birth")
 
     class Meta:
         model = Founder
-        fields = ['department', 'designation', 'image']
+        fields = ['department', 'designation', 'date_of_joining', 'work_location', 'employment_Type', 'image']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -75,6 +79,7 @@ class FounderAdminForm(forms.ModelForm):
             self.fields['email'].initial = self.instance.user.email
             self.fields['first_name'].initial = self.instance.user.first_name
             self.fields['last_name'].initial = self.instance.user.last_name
+            self.fields['date_of_birth'].initial = self.instance.user.date_of_birth
 
 class AddUserForm(forms.ModelForm):
     password = forms.CharField(widget=forms.PasswordInput())

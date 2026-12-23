@@ -65,6 +65,18 @@ class Command(BaseCommand):
         if created:
             self.stdout.write(f'Created carryforward reminder schedule: {carryforward_reminder_schedule}')
 
+        # Daily 12:00 AM IST (18:30 UTC) birthday wish schedule
+        birthday_schedule, created = CrontabSchedule.objects.get_or_create(
+            minute=30,
+            hour=18,
+            day_of_month='*',
+            month_of_year='*',
+            day_of_week='*',
+            timezone='UTC'
+        )
+        if created:
+            self.stdout.write(f'Created birthday schedule: {birthday_schedule}')
+
         # Create periodic tasks
         
         # Yearly Leave Reset Task
@@ -117,6 +129,18 @@ class Command(BaseCommand):
             )
         else:
             self.stdout.write(f'Carryforward reminder task already exists: {carryforward_reminder_task.name}')
+
+        birthday_task, created = PeriodicTask.objects.update_or_create(
+            name='Daily Birthday Wishes',
+            defaults={
+                'crontab': birthday_schedule,
+                'task': 'managers.tasks.send_daily_birthday_wishes',
+                'enabled': True,
+                'description': 'Send daily birthday wishes at 12:00 AM IST and notify managers/founders'
+            }
+        )
+        if created:
+            self.stdout.write(self.style.SUCCESS(f'✅ Created birthday wishes task: {birthday_task.name}'))
 
         self.stdout.write(
             self.style.SUCCESS('\n🎉 Celery Beat setup completed successfully!')

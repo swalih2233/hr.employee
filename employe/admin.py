@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from common.utils import assign_manager_to_user
+from common.utils import assign_manager_to_user, sync_user_joining_date
 from .models import Employe
 from .forms import EmployeAdminForm
 from users.models import User
@@ -17,7 +17,7 @@ class EmployeAdmin(admin.ModelAdmin):
     search_fields = ('user__email', 'department')
     fieldsets = (
         ('Personal Info', {
-            'fields': ('email', 'password', 'first_name', 'last_name', 'image')
+            'fields': ('email', 'password', 'first_name', 'last_name', 'date_of_birth', 'image')
         }),
         ('Professional Info', {
             'fields': ('employe_id', 'department', 'designation', 'assigned_manager_user', 'manager', 'reporting_employee', 'previous_manager', 'founder', 'date_of_joining', 'employment_Type', 'reporting_manager', 'work_location', 'employe_status')
@@ -67,6 +67,7 @@ class EmployeAdmin(admin.ModelAdmin):
         password = form.cleaned_data.get('password')
         first_name = form.cleaned_data.get('first_name')
         last_name = form.cleaned_data.get('last_name')
+        date_of_birth = form.cleaned_data.get('date_of_birth')
 
         if change:
             # Track manager change — preserve previous manager so it can be restored
@@ -79,16 +80,19 @@ class EmployeAdmin(admin.ModelAdmin):
             user.username = email
             user.first_name = first_name
             user.last_name = last_name
+            user.date_of_birth = date_of_birth
             if password:
                 user.set_password(password)
             user.save()
         else:
-            user = User.objects.create_user(username=email, email=email, password=password, first_name=first_name, last_name=last_name, is_employee=True, is_manager=False)
+            user = User.objects.create_user(username=email, email=email, password=password, first_name=first_name, last_name=last_name, date_of_birth=date_of_birth, is_employee=True, is_manager=False)
             obj.user = user
         
         super().save_model(request, obj, form, change)
 
         if 'assigned_manager_user' in form.changed_data:
             assign_manager_to_user(obj.user, form.cleaned_data.get('assigned_manager_user'))
+        if 'date_of_joining' in form.changed_data:
+            sync_user_joining_date(obj.user, obj.date_of_joining)
 
 admin.site.register(Employe, EmployeAdmin)
